@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Proyecciones - Ryse</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+        }
+        .kpi-card, .chart-card, .table-card {
+            transition: all 0.3s ease;
+            background-color: #ffffff;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+        }
+        .modal-content {
+            background-color: #ffffff;
+            transition: all 0.3s ease-out;
+        }
+        .project-list-item, .projection-row {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .project-list-item:hover, .projection-row:hover {
+            background-color: #f3f4f6;
+        }
+        .table-container::-webkit-scrollbar { width: 8px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f5f9; }
+        .table-container::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 10px; border: 2px solid #f1f5f9; }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Encabezado -->
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-bold text-gray-900 tracking-tight">RYSE</h1>
+        </header>
+
+        <!-- Vista de Proyección (Inicial) -->
+        <div id="projection-view">
+             <div class="bg-white p-4 sm:p-6 rounded-xl border border-gray-200 shadow-md">
+                <h2 class="text-2xl font-semibold text-gray-900 mb-4 text-center">Proyección General</h2>
+                 <div class="overflow-x-auto">
+                    <table class="w-full min-w-[600px] text-left">
+                        <thead>
+                            <tr class="bg-teal-100 border-b-2 border-teal-200">
+                                <th class="p-4 text-sm font-semibold text-teal-800 uppercase tracking-wider">Concepto</th>
+                                <th class="p-4 text-sm font-semibold text-teal-800 uppercase tracking-wider text-right">Acumulado</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr>
+                                <td class="p-4 font-medium">INGRESO</td>
+                                <td class="p-4 text-right font-medium" id="proj-ingreso"></td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 pl-8 text-gray-600">(-) COSTO DE VENTAS</td>
+                                <td class="p-4 text-right text-gray-600" id="proj-costo-ventas"></td>
+                            </tr>
+                            <tr class="bg-teal-50">
+                                <td class="p-4 font-bold text-teal-800">(=) UTILIDAD BRUTA</td>
+                                <td class="p-4 text-right font-bold text-teal-800" id="proj-utilidad-bruta"></td>
+                            </tr>
+                            <tr>
+                                <td class="p-4 pl-8 text-gray-600">(-) GASTOS DE OPERACIÓN</td>
+                                <td class="p-4 text-right text-gray-600" id="proj-gastos-operacion"></td>
+                            </tr>
+                             <tr>
+                                <td class="p-4 pl-8 text-gray-600">(-) GASTOS DE PROYECTOS</td>
+                                <td class="p-4 text-right text-gray-600" id="proj-gastos-proyectos"></td>
+                            </tr>
+                            <tr class="projection-row text-indigo-600 hover:text-indigo-800 font-semibold" data-empresa="RENAL">
+                                <td class="p-4 pl-12">(-) GASTOS PROYECTO RENAL</td>
+                                <td class="p-4 text-right" id="proj-renal"></td>
+                            </tr>
+                             <tr class="projection-row text-indigo-600 hover:text-indigo-800 font-semibold" data-empresa="ALMACENES">
+                                <td class="p-4 pl-12">(-) GASTOS PROYECTO ALMACEN</td>
+                                <td class="p-4 text-right" id="proj-almacenes"></td>
+                            </tr>
+                             <tr class="projection-row text-indigo-600 hover:text-indigo-800 font-semibold" data-empresa="CONSULTORIAS">
+                                <td class="p-4 pl-12">(-) GASTOS PROYECTO CONSULTORÍAS</td>
+                                <td class="p-4 text-right" id="proj-consultorias"></td>
+                            </tr>
+                             <tr class="bg-teal-50">
+                                <td class="p-4 font-bold text-teal-800">(=) UTILIDAD DE OPERACIÓN</td>
+                                <td class="p-4 text-right font-bold text-teal-800" id="proj-utilidad-operacion"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista de Dashboard Detallado (Oculto por defecto) -->
+        <div id="dashboard-view" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <button id="back-to-projection-btn" class="flex items-center text-indigo-600 hover:text-indigo-800 font-semibold">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Volver a la Proyección
+                </button>
+                 <h2 id="dashboard-title" class="text-2xl font-bold text-gray-800"></h2>
+            </div>
+
+            <div id="dashboard-content" class="space-y-8">
+                <!-- KPIs -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="kpi-card p-6 rounded-xl border border-gray-200 shadow-md">
+                        <p class="text-sm font-medium text-gray-500">Importe Total General</p>
+                        <p id="total-amount" class="text-3xl font-bold text-gray-900">$0.00</p>
+                    </div>
+                    <div id="projects-card" class="kpi-card p-6 rounded-xl border border-gray-200 shadow-md cursor-pointer">
+                        <p class="text-sm font-medium text-gray-500">Proyectos Registrados</p>
+                        <p id="project-count" class="text-3xl font-bold text-gray-900">0</p>
+                    </div>
+                    <div class="kpi-card p-6 rounded-xl border border-gray-200 shadow-md">
+                        <p id="project-total-amount-label" class="text-sm font-medium text-gray-500">Importe del Proyecto</p>
+                        <p id="project-total-amount" class="text-2xl font-bold text-gray-900 truncate">-</p>
+                    </div>
+                    <div class="kpi-card p-6 rounded-xl border border-gray-200 shadow-md">
+                        <p class="text-sm font-medium text-gray-500">Promedio por Concepto</p>
+                        <p id="average-amount" class="text-3xl font-bold text-gray-900">$0.00</p>
+                    </div>
+                </div>
+                <!-- Gráficos -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div class="chart-card bg-white p-6 rounded-xl border border-gray-200 shadow-md">
+                        <h3 id="chart-title" class="text-xl font-semibold text-gray-900 mb-4">Inversión por Proyecto</h3>
+                        <div class="h-96"><canvas id="projectsChart"></canvas></div>
+                    </div>
+                    <div class="chart-card bg-white p-6 rounded-xl border border-gray-200 shadow-md">
+                        <h3 class="text-xl font-semibold text-gray-900 mb-4">Análisis de Gastos Mensuales</h3>
+                        <div class="h-96"><canvas id="monthlyChart"></canvas></div>
+                    </div>
+                </div>
+                <!-- Tabla -->
+                <div class="table-card bg-white p-6 rounded-xl border border-gray-200 shadow-md">
+                     <h3 class="text-xl font-semibold text-gray-900">Detalle de Conceptos</h3>
+                     <div id="current-project-indicator" class="mt-1 mb-4"><p class="text-gray-500"></p></div>
+                    <div class="table-container max-h-[500px] overflow-y-auto">
+                        <table class="w-full text-left">
+                            <thead class="sticky top-0 bg-gray-50 z-10">
+                                <tr class="border-b-2 border-gray-200">
+                                    <th class="p-4 text-sm font-semibold uppercase">Proyecto</th>
+                                    <th class="p-4 text-sm font-semibold uppercase">Rubro</th>
+                                    <th class="p-4 text-sm font-semibold uppercase">Concepto</th>
+                                    <th class="p-4 text-sm font-semibold uppercase text-right">Importe</th>
+                                    <th class="p-4 text-sm font-semibold uppercase text-center">Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody id="concepts-table-body" class="divide-y divide-gray-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para lista de proyectos -->
+    <div id="projects-modal" class="fixed inset-0 bg-black bg-opacity-60 hidden items-center justify-center p-4">
+        <div class="modal-content rounded-xl shadow-2xl w-full max-w-2xl transform scale-95 opacity-0">
+            <div class="flex justify-between items-center p-5 border-b">
+                <h3 class="text-lg font-semibold">Seleccione un Proyecto</h3>
+                <button id="close-modal-btn" class="text-gray-400 hover:text-gray-700">&times;</button>
+            </div>
+            <div id="projects-list" class="p-6 max-h-96 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATOS POR EMPRESA ---
+        const projectData = {
+            'RENAL': {
+                name: 'RYSE RENAL',
+                projects: ["Definición del Modelo de Negocio y Plan Estratégico", "Obtención de la Licencia Sanitaria y Cumplimiento Normativo", "Selección, Diseño y Habilitación de la Ubicación Estratégica", "Selección y Plan de Adquisición de Tecnología y Equipo Médico", "Diseño de la Estratégia de Capital Humano y Plan de Reclutamiento", "Desarrollo del Manual de Operaciones Clínicas y Administrativas", "Diseño del Modelo de Experiencia del Paciente y su Plan de Implementación", "Estructuración del Gobierno Corporativo y Plan Maestro de Ejecución", "Estructuración del Plan de Expansión y Nuevos Servicios"],
+                concepts: [
+                    { p: 0, r: "Modelo Financiero Preliminar", c: "Proyección de Flujos de Efectivo y Escenarios Financieros (Pesimista, Realista, Optimista)", f: "2025-09-03", i: 1215500.00 },
+                    { p: 0, r: "Análisis Epidemiológico y Justificación de Mercado", c: "Informe de Carga Epidemiológica Nacional (ERC) y Proyecciones de Demanda.", f: "2025-10-03", i: 1210250.00 },
+                    { p: 0, r: "Estrategia de Precios y Modelo de Ingresos", c: "Análisis y Definición de la Estrategia de Precios para el Mercado Privado", f: "2025-10-06", i: 1180750.00 },
+                    { p: 0, r: "Diseño de la Propuesta de Valor Única (El Ecosistema RYSE)", c: "Estructuración del Modelo de Atención Integral basado en el Mandato Corporativo", f: "2025-11-06", i: 1175500.00 },
+                    { p: 0, r: "Estrategia de Precios y Modelo de Ingresos", c: "Estructuración del Modelo de Ingresos y Diseño de Paquetes de Servicio", f: "2025-12-04", i: 1165000.00 },
+                    { p: 0, r: "Análisis Competitivo y Posicionamiento Estratégico", c: "Documento de Definición de Posicionamiento Estratégico y Ventaja Competitiva", f: "2025-10-07", i: 1150000.00 },
+                    { p: 0, r: "Modelo Financiero Preliminar", c: "Estructuración y Estimación de la Inversión Inicial (CAPEX)", f: "2025-12-05", i: 1140250.00 },
+                    { p: 0, r: "Modelo Financiero Preliminar", c: "Modelado de la Estructura de Costos Operativos (OPEX) y Costo por Sesión", f: "2025-09-08", i: 1135000.00 },
+                    { p: 0, r: "Análisis FODA y Mitigación de Riesgos", c: "Diseño del Plan Estratégico de Mitigación de Riesgos", f: "2025-09-09", i: 1285750.00 },
+                    { p: 0, r: "Análisis Epidemiológico y Justificación de Mercado", c: "Análisis de Factores de Riesgo y Estimación de Mercado Potencial para la Península de Yucatán.", f: "2025-11-12", i: 1225500.00 },
+                    { p: 0, r: "Diseño de la Propuesta de Valor Única (El Ecosistema RYSE)", c: "Diseño del Portafolio de Servicios de Valor Agregado (Soporte Nutricional, Psicológico y Educativo)", f: "2025-09-12", i: 1180750.00 },
+                    { p: 0, r: "Diseño de la Propuesta de Valor Única (El Ecosistema RYSE)", c: "Plan de Sinergias Operativas entre la Unidad de Hemodiálisis y Servicios Complementarios", f: "2025-12-16", i: 1125250.00 },
+                    { p: 0, r: "Modelo Financiero Preliminar", c: "Análisis del Punto de Equilibrio y Rentabilidad del Proyecto", f: "2025-09-17", i: 1115750.00 },
+                    { p: 0, r: "Modelo Financiero Preliminar", c: "Informe de Recomendación Financiera sobre Adquisición de Activos (Compra vs. Arrendamiento)", f: "2025-12-17", i: 1105000.00 },
+                    { p: 0, r: "Análisis FODA y Mitigación de Riesgos", c: "Identificación y Evaluación de Riesgos Clave (Mercado, Regulatorios, Operativos)", f: "2025-09-18", i: 1095250.00 },
+                    { p: 0, r: "Análisis Competitivo y Posicionamiento Estratégico", c: "Mapeo y Análisis de la Matriz Competitiva en Mérida, Yucatán", f: "2025-10-01", i: 982250.00 },
+                    { p: 0, r: "Análisis Competitivo y Posicionamiento Estratégico", c: "Benchmarking de Actores Clave y Modelos de Negocio en el Sector Diálisis (Nacional)", f: "2025-12-01", i: 985750.00 },
+                    { p: 0, r: "Diseño de la Propuesta de Valor Única (El Ecosistema RYSE)", c: "Definición de la Ruta del Paciente dentro del Ecosistema RYSE", f: "2025-09-26", i: 915000.00 },
+                    { p: 0, r: "Análisis FODA y Mitigación de Riesgos", c: "Elaboración de la Matriz de Análisis FODA (Fortalezas, Oportunidades, Debilidades, Amenazas)", f: "2025-10-07", i: 650500.00 },
+                    { p: 1, r: "Gestión del Trámite COFEPRIS-05-123-A", c: "Integración y Conformación del Expediente Técnico para la Licencia Sanitaria", f: "2025-09-04", i: 1190250.00 },
+                    { p: 1, r: "Desarrollo e Implementación de Procesos Clínicos Críticos (NOM-003-SSA3-2010)", c: "Redacción del Manual de Procedimientos para el Tratamiento y Monitoreo de Agua Grado Hemodiálisis", f: "2025-11-07", i: 1145000.00 },
+                    { p: 1, r: "Desarrollo e Implementación de Procesos Clínicos Críticos (NOM-003-SSA3-2010)", c: "Diseño del Protocolo Detallado para el Reprocesamiento de Filtros Dializadores", f: "2025-11-10", i: 1115500.00 },
+                    { p: 1, r: "Auditoría y Cumplimiento de Infraestructura Física (NOM-003-SSA3-2010)", c: "Dictamen de Cumplimiento Normativo sobre el Proyecto Arquitectónico y la Distribución de Áreas Obligatorias", f: "2025-11-17", i: 1150750.00 },
+                    { p: 1, r: "Desarrollo e Implementación de Procesos Clínicos Críticos (NOM-003-SSA3-2010)", c: "Creación del Plan Maestro de Mantenimiento Preventivo y Correctivo", f: "2025-11-18", i: 1130750.00 },
+                    { p: 1, r: "Desarrollo e Implementación de Procesos Clínicos Críticos (NOM-003-SSA3-2010)", c: "Formulación de las Políticas y Bitácoras para la Prevención y Control de Infecciones", f: "2025-10-27", i: 950250.00 },
+                    { p: 1, r: "Gestión del Trámite COFEPRIS-05-123-A", c: "Servicio de Seguimiento y Atención a Requerimientos de la Autoridad Sanitaria post-sometimiento", f: "2025-09-29", i: 890250.00 },
+                    { p: 1, r: "Desarrollo e Implementación de Procesos Clínicos Críticos (NOM-003-SSA3-2010)", c: "Documentación de los Protocolos de Seguridad del Paciente", f: "2025-12-11", i: 750000.00 },
+                    { p: 1, r: "Validación de Perfiles y Certificaciones del Personal (NOM-003-SSA3-2010)", c: "Estructuración del Expediente Profesional del Responsable Sanitario", f: "2025-11-10", i: 725500.00 },
+                    { p: 1, r: "Validación de Perfiles y Certificaciones del Personal (NOM-003-SSA3-2010)", c: "Elaboración de Perfiles de Puesto alineados a los Requisitos de la NOM-003-SSA3-2010", f: "2025-12-12", i: 715000.00 },
+                    { p: 1, r: "Validación de Perfiles y Certificaciones del Personal (NOM-003-SSA3-2010)", c: "Emisión del Informe de Cumplimiento de la Plantilla de Personal Sanitario", f: "2025-12-17", i: 520750.00 },
+                    { p: 1, r: "Validación de Perfiles y Certificaciones del Personal (NOM-003-SSA3-2010)", c: "Revisión y Cotejo de Credenciales del Equipo de Enfermería (Títulos, Cédulas, Constancias)", f: "2025-09-09", i: 510250.00 },
+                    { p: 1, r: "Auditoría y Cumplimiento de Infraestructura Física (NOM-003-SSA3-2010)", c: "Checklist de Verificación de Requisitos de Infraestructura para la Unidad de Hemodiálisis", f: "2025-10-09", i: 495000.00 },
+                    { p: 1, r: "Gestión del Trámite COFEPRIS-05-123-A", c: "Administración del Pago de Derechos y Presentación del Trámite en la Plataforma Digital", f: "2025-11-14", i: 485500.00 },
+                    { p: 2, r: "Desarrollo del Proyecto Arquitectónico Ejecutivo", c: "Diseño de las Ingenierías Especializadas (Eléctrica, Hidráulica y Sanitaria)", f: "2025-10-02", i: 1235250.00 },
+                    { p: 2, r: "Desarrollo del Proyecto Arquitectónico Ejecutivo", c: "Creación de los Planos Arquitectónicos conforme a la NOM-003-SSA3-2010", f: "2025-12-02", i: 1220750.00 },
+                    { p: 2, r: "Elaboración del Paquete de Licitación para Construcción", c: "Redacción del Catálogo de Conceptos y Especificaciones Técnicas de la Obra", f: "2025-10-14", i: 1175000.00 },
+                    { p: 2, r: "Desarrollo del Proyecto Arquitectónico Ejecutivo", c: "Elaboración de la Memoria Descriptiva y el Programa Médico-Arquitectónico", f: "2025-09-15", i: 1160500.00 },
+                    { p: 2, r: "Análisis Geoestratégico y Selección del Inmueble", c: "Informe Final con la Recomendación y Justificación de la Ubicación Seleccionada", f: "2025-12-15", i: 1145000.00 },
+                    { p: 2, r: "Elaboración del Paquete de Licitación para Construcción", c: "Desarrollo del Modelo de Contrato de Obra", f: "2025-11-20", i: 1085250.00 },
+                    { p: 2, r: "Elaboración del Paquete de Licitación para Construcción", c: "Consolidación del Paquete de Licitación Completo para su Ejecución en 2026", f: "2025-09-23", i: 975000.00 },
+                    { p: 2, r: "Elaboración del Paquete de Licitación para Construcción", c: "Formulación de las Bases y el Cronograma para el Concurso de Licitación", f: "2025-11-26", i: 965500.00 },
+                    { p: 2, r: "Análisis Geoestratégico y Selección del Inmueble", c: "Prospección y Evaluación de Propiedades Comerciales Viables", f: "2025-09-25", i: 935250.00 },
+                    { p: 2, r: "Análisis Geoestratégico y Selección del Inmueble", c: "Estudio Comparativo de Zonas de Interés en Mérida", f: "2025-11-28", i: 925500.00 },
+                    { p: 2, r: "Gestión de Permisos y Licencias de Construcción", c: "Gestoría y Seguimiento del Trámite para la Obtención de los Permisos de Obra", f: "2025-11-03", i: 905250.00 },
+                    { p: 2, r: "Gestión de Permisos y Licencias de Construcción", c: "Integración del Expediente Técnico para la Solicitud de Licencias de Construcción Municipales", f: "2025-12-05", i: 895500.00 },
+                    { p: 2, r: "Desarrollo del Proyecto Arquitectónico Ejecutivo", c: "Generación de Renders y Visualización 3D del Diseño Final de la Clínica", f: "2025-10-30", i: 885000.00 },
+                    { p: 2, r: "Elaboración del Paquete de Licitación para Construcción", c: "Investigación y Preselección de un Padrón de Contratistas Calificados", f: "2025-09-02", i: 785750.00 },
+                    { p: 3, r: "Análisis Financiero y Estrategia de Adquisición", c: "Modelado Comparativo de Costo Total de Propiedad (TCO) para los escenarios de Compra Directa vs. Arrendamiento", f: "2025-12-03", i: 1195000.00 },
+                    { p: 3, r: "Análisis Financiero y Estrategia de Adquisición", c: "Formulación de la Estrategia de Adquisición recomendada por tipo de activo, validando el modelo híbrido", f: "2025-09-10", i: 1245750.00 },
+                    { p: 3, r: "Elaboración del Plan Maestro de Adquisiciones", c: "Consolidación del Plan Maestro de Adquisiciones, incluyendo presupuesto final y logística proyectada", f: "2025-12-10", i: 1215000.00 },
+                    { p: 3, r: "Definición de Especificaciones Técnicas y Catálogo de Equipamiento", c: "Elaboración del Catálogo de Equipamiento Core y de Soporte (...)", f: "2025-10-13", i: 1205250.00 },
+                    { p: 3, r: "Definición de Especificaciones Técnicas y Catálogo de Equipamiento", c: "Determinación de las Especificaciones Técnicas para cada activo (...)", f: "2025-12-11", i: 1195750.00 },
+                    { p: 3, r: "Evaluación y Selección de Proveedores Estratégicos", c: "Análisis y Cuadro Comparativo de las Propuestas Técnicas y Económicas recibidas", f: "2025-09-16", i: 1140250.00 },
+                    { p: 3, r: "Evaluación y Selección de Proveedores Estratégicos", c: "Selección y Nombramiento de los Proveedores Finalistas con los que se negociarán los contratos", f: "2025-10-16", i: 1135000.00 },
+                    { p: 3, r: "Elaboración del Plan Maestro de Adquisiciones", c: "Preparación de los Borradores de Contratos y Acuerdos Comerciales con los proveedores seleccionados", f: "2025-12-19", i: 1055250.00 },
+                    { p: 3, r: "Elaboración del Plan Maestro de Adquisiciones", c: "Diseño del Cronograma Detallado de Adquisiciones y Tiempos de Entrega proyectados", f: "2025-09-01", i: 1005500.00 },
+                    { p: 3, r: "Evaluación y Selección de Proveedores Estratégicos", c: "Desarrollo y Emisión de la Solicitud de Propuestas (RFP) a proveedores pre-calificados", f: "2025-10-23", i: 995750.00 },
+                    { p: 3, r: "Definición de Especificaciones Técnicas y Catálogo de Equipamiento", c: "Creación del Documento de Requerimientos Técnicos para la Solicitud de Propuestas a proveedores", f: "2025-11-27", i: 945500.00 },
+                    { p: 3, r: "Evaluación y Selección de Proveedores Estratégicos", c: "Mapeo de Proveedores y Fabricantes clave en el mercado mexicano", f: "2025-10-02", i: 765250.00 },
+                    { p: 4, r: "Diseño Organizacional y Perfiles de Puesto Clave", c: "Elaboración del Organograma Funcional y el Modelo de Dotación de Personal para la clínica", f: "2025-10-21", i: 1065750.00 },
+                    { p: 4, r: "Estructuración de la Propuesta de Valor al Empleado", c: "Diseño del Tabulador Salarial y el Paquete de Prestaciones Superiores", f: "2025-09-22", i: 1045500.00 },
+                    { p: 4, r: "Estructuración de la Propuesta de Valor al Empleado", c: "Formulación de la Estrategia de Desarrollo Profesional y Planes de Carrera (...)", f: "2025-10-22", i: 1035250.00 },
+                    { p: 4, r: "Diseño Organizacional y Perfiles de Puesto Clave", c: "Creación de los Perfiles de Puesto Normativos, asegurando el cumplimiento de las certificaciones (...)", f: "2025-09-24", i: 955000.00 },
+                    { p: 4, r: "Elaboración del Plan Maestro de Reclutamiento y Onboarding", c: "Diseño del Proceso de Atracción y Selección de Talento (Fases, Canales de reclutamiento, Guías de entrevista)", f: "2025-12-04", i: 920750.00 },
+                    { p: 4, r: "Estructuración de la Propuesta de Valor al Empleado", c: "Análisis Comparativo (Benchmark) de Compensación y Beneficios en el Sector Salud de Yucatán", f: "2025-12-09", i: 850750.00 },
+                    { p: 4, r: "Estructuración de la Propuesta de Valor al Empleado", c: "Definición de los Pilares de la Cultura Organizacional y el Ambiente de Trabajo", f: "2025-09-01", i: 840000.00 },
+                    { p: 4, r: "Diseño Organizacional y Perfiles de Puesto Clave", c: "Desarrollo de las Descripciones de Puesto para roles de soporte y enfocados en la experiencia del paciente", f: "2025-12-10", i: 795250.00 },
+                    { p: 4, r: "Elaboración del Plan Maestro de Reclutamiento y Onboarding", c: "Creación del Programa de Inducción (Onboarding) para la futura incorporación del personal a la clínica", f: "2025-09-03", i: 740500.00 },
+                    { p: 5, r: "Manual de Procedimientos Administrativos", c: "Desarrollo de la Guía para el Manejo de Convenios con Aseguradoras", f: "2025-11-13", i: 1190250.00 },
+                    { p: 5, r: "Plan de Mantenimiento de Equipos e Infraestructura", c: "Desarrollo del Programa de Mantenimiento para la Planta de Agua", f: "2025-11-14", i: 1170250.00 },
+                    { p: 5, r: "Procedimientos de Calidad del Agua y Reprocesamiento de Filtros", c: "Formulación del Procedimiento Operativo para el Reprocesamiento de Dializadores", f: "2025-10-17", i: 1110500.00 },
+                    { p: 5, r: "Procedimientos de Calidad del Agua y Reprocesamiento de Filtros", c: "Creación del Programa de Monitoreo de Calidad del Agua", f: "2025-11-19", i: 1100250.00 },
+                    { p: 5, r: "Protocolo Central del Proceso de Hemodiálisis", c: "Establecimiento de las Guías de Monitoreo y Actuación Clínica", f: "2025-10-20", i: 1080750.00 },
+                    { p: 5, r: "Manual de Bioseguridad y Control de Infecciones", c: "Diseño de Protocolos Específicos para la Prevención de Infecciones Cruzadas", f: "2025-12-18", i: 1075000.00 },
+                    { p: 5, r: "Plan de Mantenimiento de Equipos e Infraestructura", c: "Estructuración del Plan Maestro de Mantenimiento Preventivo", f: "2025-10-24", i: 970750.00 },
+                    { p: 5, r: "Manual de Bioseguridad y Control de Infecciones", c: "Elaboración del Manual de Bioseguridad y Precauciones Universales", f: "2025-12-02", i: 960250.00 },
+                    { p: 5, r: "Protocolo Central del Proceso de Hemodiálisis", c: "Redacción del Procedimiento Operativo Estándar para Conexión y Desconexión", f: "2025-10-29", i: 910000.00 },
+                    { p: 5, r: "Gestión de Residuos y Sostenibilidad (\"Diálisis Verde\")", c: "Redacción del Plan de Manejo de RPBI", f: "2025-12-08", i: 875250.00 },
+                    { p: 5, r: "Manual de Procedimientos Administrativos", c: "Estructuración del Flujo de Trabajo para Facturación y Cobranza", f: "2025-09-30", i: 870000.00 },
+                    { p: 5, r: "Manual de Procedimientos Administrativos", c: "Definición del Proceso de Admisión, Registro e Integración de Expedientes", f: "2025-11-05", i: 860500.00 },
+                    { p: 5, r: "Gestión de la Cadena de Suministro y Control de Inventarios", c: "Diseño del Proceso de Requisición y Compra de Insumos", f: "2025-10-01", i: 835250.00 },
+                    { p: 5, r: "Gestión de Residuos y Sostenibilidad (\"Diálisis Verde\")", c: "Diseño del Programa de Sostenibilidad y \"Diálisis Verde\"", f: "2025-11-06", i: 815750.00 },
+                    { p: 5, r: "Manual de Procedimientos Administrativos", c: "Creación del Protocolo para la Programación y Gestión de Citas", f: "2025-11-07", i: 760250.00 },
+                    { p: 5, r: "Protocolo Central del Proceso de Hemodiálisis", c: "Diagramación del Flujo de Atención al Paciente", f: "2025-10-03", i: 730250.00 },
+                    { p: 5, r: "Guías de Seguridad del Paciente", c: "Implementación del Protocolo de Seguridad del Paciente (Identificación y \"Tiempo Fuera\")", f: "2025-09-04", i: 705000.00 },
+                    { p: 5, r: "Gestión de Residuos y Sostenibilidad (\"Diálisis Verde\")", c: "Establecimiento de las Rutas de Recolección y Disposición de Residuos", f: "2025-10-06", i: 695000.00 },
+                    { p: 5, r: "Procedimientos de Calidad del Agua y Reprocesamiento de Filtros", c: "Determinación de los Criterios de Aceptación y Rechazo para Filtros", f: "2025-11-11", i: 685750.00 },
+                    { p: 5, r: "Manual de Procedimientos Administrativos", c: "Formulación de la Política de Privacidad y Manejo de Datos", f: "2025-12-15", i: 665500.00 },
+                    { p: 5, r: "Manual de Procedimientos Administrativos", c: "Establecimiento del Procedimiento de Atención y Servicio al Cliente", f: "2025-09-05", i: 655000.00 },
+                    { p: 5, r: "Gestión de la Cadena de Suministro y Control de Inventarios", c: "Implementación del Procedimiento de Recepción y Almacenamiento", f: "2025-11-12", i: 640750.00 },
+                    { p: 5, r: "Gestión de la Cadena de Suministro y Control de Inventarios", c: "Creación del Sistema de Control de Inventarios", f: "2025-12-16", i: 630000.00 },
+                    { p: 5, r: "Gestión de la Cadena de Suministro y Control de Inventarios", c: "Formulación de la Política de Manejo de Caducidades y Lotes", f: "2025-09-08", i: 620500.00 },
+                    { p: 5, r: "Procedimientos de Calidad del Agua y Reprocesamiento de Filtros", c: "Diseño de las Bitácoras de Registro y Trazabilidad", f: "2025-11-13", i: 550250.00 },
+                    { p: 5, r: "Plan de Mantenimiento de Equipos e Infraestructura", c: "Inventariado y Codificación de Activos para el Plan", f: "2025-12-18", i: 475000.00 },
+                    { p: 5, r: "Plan de Mantenimiento de Equipos e Infraestructura", c: "Creación del Formato de Bitácoras de Mantenimiento y Servicio", f: "2025-09-10", i: 450750.00 },
+                    { p: 5, r: "Plan de Mantenimiento de Equipos e Infraestructura", c: "Creación del Formato de Bitácoras de Mantenimiento y Servicio", f: "2025-10-10", i: 450500.00 },
+                    { p: 6, r: "Planificación de la Infraestructura Tecnológica y Servicios Futuros", c: "Diseño del Plan de Implementación para el futuro Programa de Hemodiálisis Domiciliaria", f: "2025-09-05", i: 1160250.00 },
+                    { p: 6, r: "Planificación de la Infraestructura Tecnológica y Servicios Futuros", c: "Evaluación y Selección de la Plataforma Tecnológica para los futuros servicios de Telemedicina y monitoreo remoto", f: "2025-12-09", i: 1250000.00 },
+                    { p: 6, r: "Diseño del Ecosistema de Soporte al Paciente", c: "Estructuración del Programa de Soporte Integral, detallando la interacción con nutricionistas y psicólogos", f: "2025-10-10", i: 1230250.00 },
+                    { p: 6, r: "Diseño del Ecosistema de Soporte al Paciente", c: "Definición del Mapa de Viaje del Paciente (Patient Journey Map) para la experiencia en la clínica", f: "2025-09-11", i: 1210750.00 },
+                    { p: 6, r: "Planificación de la Infraestructura Tecnológica y Servicios Futuros", c: "Creación de la Hoja de Ruta para la integración de la experiencia digital y presencial del paciente", f: "2025-12-12", i: 1165000.00 },
+                    { p: 6, r: "Diseño del Ecosistema de Soporte al Paciente", c: "Creación del Currículo y los Materiales del Programa Educativo para pacientes y familias", f: "2025-12-03", i: 940750.00 },
+                    { p: 6, r: "Diseño del Ecosistema de Soporte al Paciente", c: "Elaboración del Manual de Estándares para el Ambiente Terapéutico y la Hospitalidad en la clínica", f: "2025-11-04", i: 880000.00 },
+                    { p: 7, r: "Planificación Financiera y Marco de Gobernanza Presupuestal", c: "Elaboración del Plan Financiero del Proyecto, incluyendo el desglose y la asignación presupuestal por fase y proyecto", f: "2025-12-01", i: 1150250.00 },
+                    { p: 7, r: "Establecimiento del Marco de Gobierno del Proyecto", c: "Diseño de la Estructura de Gobierno Corporativo para el proyecto (Comités, Roles, Responsabilidades)", f: "2025-11-05", i: 1205000.00 },
+                    { p: 7, r: "Planificación Maestra y Control de Hitos", c: "Desarrollo del Cronograma Maestro Integrado para todos los proyectos de la Fase Inicial", f: "2025-10-09", i: 1275000.00 },
+                    { p: 7, r: "Planificación Financiera y Marco de Gobernanza Presupuestal", c: "Diseño del Marco de Gobernanza de Gastos, incluyendo las políticas de autorización y los flujos de trabajo (...)", f: "2025-11-11", i: 1265500.00 },
+                    { p: 7, r: "Establecimiento del Marco de Gobierno del Proyecto", c: "Creación del Manual de Políticas para la Toma de Decisiones y Aprobaciones", f: "2025-10-15", i: 1155250.00 },
+                    { p: 7, r: "Planificación Financiera y Marco de Gobernanza Presupuestal", c: "Creación del Tablero de Control Financiero y la estructura de los reportes de seguimiento presupuestal", f: "2025-09-19", i: 1070250.00 },
+                    { p: 7, r: "Plan de Gestión de Riesgos y Calidad", c: "Desarrollo de los Planes de Mitigación y Contingencia", f: "2025-11-21", i: 1060750.00 },
+                    { p: 7, r: "Plan de Gestión de Riesgos y Calidad", c: "Creación del Plan de Aseguramiento de Calidad para todos los entregables de la Fase Inicial", f: "2025-11-24", i: 1010000.00 },
+                    { p: 7, r: "Plan de Gestión de Riesgos y Calidad", c: "Elaboración de la Matriz de Riesgos Integral del Proyecto", f: "2025-11-25", i: 990000.00 },
+                    { p: 7, r: "Establecimiento del Marco de Gobierno del Proyecto", c: "Implementación de la Metodología de Gestión de Proyectos", f: "2025-10-28", i: 930750.00 },
+                    { p: 7, r: "Planificación Maestra y Control de Hitos", c: "Definición del Sistema de Seguimiento de Avances e Hitos Clave", f: "2025-10-31", i: 865250.00 },
+                    { p: 7, r: "Planificación Maestra y Control de Hitos", c: "Creación de los Formatos de Reporte de Estatus para la Dirección", f: "2025-10-08", i: 585500.00 },
+                    { p: 8, r: "Hoja de Ruta Estratégica de Crecimiento y Diversificación a 5 Años", c: "Análisis de Mercado y Plan de Negocio para la Expansión Regional (Cancún y Campeche)", f: "2025-09-01", i: 1195250.00 },
+                    { p: 8, r: "Hoja de Ruta Estratégica de Crecimiento y Diversificación a 5 Años", c: "Diseño del Modelo de \"Clínica Satélite\" Replicable", f: "2025-10-01", i: 1180750.00 },
+                    { p: 8, r: "Hoja de Ruta Estratégica de Crecimiento y Diversificación a 5 Años", c: "Estructuración de la Estrategia para Alianzas con Aseguradoras y Sector Público", f: "2025-11-03", i: 1165000.00 },
+                    { p: 8, r: "Hoja de Ruta Estratégica de Crecimiento y Diversificación a 5 Años", c: "Plan de Negocio para el Desarrollo de la Unidad de Consulta Externa de Especialidades", f: "2025-09-02", i: 1240500.00 },
+                    { p: 8, r: "Hoja de Ruta Estratégica de Crecimiento y Diversificación a 5 Años", c: "Formulación del Plan de Implementación para el Programa de Hemodiálisis Domiciliaria", f: "2025-11-04", i: 1225000.00 },
+                    { p: 8, r: "Hoja de Ruta Estratégica de Crecimiento y Diversificación a 5 Años", c: "Desarrollo del Modelo de Negocio para la Línea de Comercialización B2B", f: "2025-10-08", i: 1125750.00 },
+                    { p: 8, r: "Hoja de Ruta Estratégica de Crecimiento y Diversificación a 5 Años", c: "Estudio de Viabilidad para la Implementación de la Unidad de Servicios de Diagnóstico", f: "2025-12-08", i: 1295250.00 }
+                ]
+            },
+            'ALMACENES': {
+                name: 'RYSE ALMACENES',
+                projects: [
+                    "Elaboración de Planos Físicos y Flujos de Trabalho.",
+                    "Gestión Regulatoria Sanitaria.",
+                    "Puesta en Marcha del Sistema de Gestión de Calidad del Nuevo Almacen.",
+                    "Validación de Sistemas de Control Ambiental.",
+                    "Plan de Ciberseguridad para la Infraestructura Industrial.",
+                    "Adquisición y Arranque del Sistema de Gestión de Almacenes (SGA).",
+                    "Despliegue del Sistema de Gestión de Transporte (SGT).",
+                    "Iniciativa para la Integración Total de Software.",
+                    "Programa de Capacitación del \"Personal 4.0\".",
+                    "Establecimiento de Indicadores Clave de Rendimiento.",
+                    "Prueba Piloto de Identificación por Radiofrecuencia.",
+                    "Configuración del Sistema de Localización en Tiempo Real para Activos.",
+                    "Adopción de Tecnología de \"Selección por Voz\" para Pedidos.",
+                    "Desarrollo del Protocolo de Entrega de Máxima Urgencia.",
+                    "Análisis de Rentabilidad y Viabilidad para Almacenamiento Automatizado.",
+                    "Evaluación de Factibilidad para el Centro de Esterilización.",
+                    "Definición del Caso de Negocio para Salas Limpias."
+                ],
+                concepts: [
+                    { p: 0, r: "Consultoría y Análisis Estratégico", c: "Levantamiento de necesidades operativas y de capacidad.", f: "2025-09-17", i: 789230.00 },
+                    { p: 0, r: "Consultoría y Análisis Estratégico", c: "Análisis de especificaciones para productos de cadena de frío.", f: "2025-09-26", i: 615890.00 },
+                    { p: 0, r: "Consultoría y Análisis Estratégico", c: "Sesiones de alineación com o equipo directivo y responsable sanitario.", f: "2025-09-10", i: 522440.00 },
+                    { p: 0, r: "Diseño Arquitectónico y Cumplimiento Normativo", c: "Creación del plano maestro de distribución de planta (Layout).", f: "2025-09-22", i: 844920.00 },
+                    { p: 0, r: "Diseño Arquitectónico y Cumplimiento Normativo", c: "Verificación de cumplimiento com as Buenas Prácticas de Almacenamiento (BPA).", f: "2025-09-12", i: 812340.00 },
+                    { p: 0, r: "Diseño Arquitectónico y Cumplimiento Normativo", c: "Diseño de infraestructura de seguridad y control de acceso restringido.", f: "2025-09-29", i: 628190.00 },
+                    { p: 0, r: "Modelado de Flujos Operativos", c: "Mapeo de procesos para el flujo de materiales, desde la recepción hasta el despacho.", f: "2025-09-19", i: 692360.00 },
+                    { p: 0, r: "Modelado de Flujos Operativos", c: "Diagramación de rutas de tránsito para personal y equipos móviles.", f: "2025-09-29", i: 529110.00 },
+                    { p: 0, r: "Entrega y Validación de Ingenierías", c: "Generación del paquete de planos arquitectónicos finales.", f: "2025-09-25", i: 563830.00 },
+                    { p: 0, r: "Entrega y Validación de Ingenierías", c: "Presentación ejecutiva de la propuesta de diseño.", f: "2025-09-18", i: 734300.00 },
+                    { p: 0, r: "Entrega y Validación de Ingenierías", c: "Incorporación de ajustes y modificaciones post-revisión.", f: "2025-09-23", i: 699410.00 },
+                    { p: 0, r: "Entrega y Validación de Ingenierías", c: "Emisión del juego de planos validados para construcción.", f: "2025-09-30", i: 598430.00 },
+                    { p: 1, r: "Preparación y Auditoría de Prerrequisitos", c: "Auditoría interna para diagnóstico de cumplimiento normativo.", f: "2025-09-25", i: 881350.00 },
+                    { p: 1, r: "Preparación y Auditoría de Prerrequisitos", c: "Elaboración de la carta de designación del Responsable Sanitario.", f: "2025-09-25", i: 612910.00 },
+                    { p: 1, r: "Integración y Trámite ante COFEPRIS", c: "Conformación del expediente para el Aviso de Funcionamiento.", f: "2025-09-26", i: 612920.00 },
+                    { p: 1, r: "Formalización y Soporte al Responsable Sanitario", c: "Asesoría para la selección del perfil profesional cualificado.", f: "2025-09-11", i: 798110.00 },
+                    { p: 1, r: "Formalización y Soporte al Responsable Sanitario", c: "Capacitación al Responsable Sanitario sobre el Sistema de Gestión de Calidad.", f: "2025-10-09", i: 719320.00 },
+                    { p: 1, r: "Formalización y Soporte al Responsable Sanitario", c: "Notificación de alta del Responsable Sanitario ante la autoridad.", f: "2025-10-06", i: 518290.00 },
+                    { p: 2, r: "Documentación y Estructura Fundamental del SGC", c: "Elaboración del Manual de Calidad maestro del almacén.", f: "2025-09-23", i: 518300.00 },
+                    { p: 2, r: "Desarrollo de Procedimientos Operativos de Control", c: "Redacción de procedimento para el control de cambios y la gestión de riesgos.", f: "2025-10-10", i: 788440.00 },
+                    { p: 2, r: "Desarrollo de Procedimientos Operativos de Control", c: "Establecimiento de guías para la calificación y auditoría de proveedores.", f: "2025-09-29", i: 688320.00 },
+                    { p: 2, r: "Creación de Protocolos para Gestión de Incidencias", c: "Estructuración del protocolo para la gestión de quejas y devoluciones de clientes.", f: "2025-10-15", i: 760890.00 },
+                    { p: 2, r: "Creación de Protocolos para Gestión de Incidencias", c: "Definición del plan de acción para la retirada de productos del mercado.", f: "2025-10-16", i: 551830.00 },
+                    { p: 2, r: "Implementación de Herramientas de Auditoría y Mejora", c: "Desarrollo del programa anual de autoinspección y auditorías internas.", f: "2025-10-17", i: 781280.00 },
+                    { p: 2, r: "Implementación de Herramientas de Auditoría y Mejora", c: "Implementación del sistema de seguimiento para acciones correctivas y preventivas.", f: "2025-10-15", i: 690200.00 },
+                    { p: 2, r: "Implementación de Herramientas de Auditoría y Mejora", c: "Capacitación al personal clave sobre los nuevos procedimentos del Sistema de Gestión de Calidad.", f: "2025-09-26", i: 813920.00 },
+                    { p: 3, r: "Estudio de Mapeo Térmico y Calificación de Diseño", c: "Ejecución del estudio exhaustivo de \"mapeo\" para identificar puntos fríos y calientes en todas las áreas de almacenamiento.", f: "2025-10-21", i: 879830.00 },
+                    { p: 3, r: "Estudio de Mapeo Térmico y Calificación de Diseño", c: "Generación del reporte técnico de mapeo com recomendaciones para la ubicación estratégica de sensores.", f: "2025-09-24", i: 611840.00 },
+                    { p: 3, r: "Estudio de Mapeo Térmico y Calificación de Diseño", c: "Elaboración del protocolo de Calificación de Diseño (DQ) para los sistemas de control de temperatura.", f: "2025-09-29", i: 513940.00 },
+                    { p: 3, r: "Instalación y Calibración de Sistemas de Monitoreo", c: "Instalación y configuración de la red de sensores de temperatura y humedad calibrados para registro continuo de datos.", f: "2025-09-29", i: 512940.00 },
+                    { p: 3, r: "Verificación Operativa y Plan de Contingencia", c: "Programación y prueba funcional de los sistemas de alarma para la notificación inmediata de desviaciones de temperatura.", f: "2025-10-17", i: 871390.00 },
+                    { p: 3, r: "Verificación Operativa y Plan de Contingencia", c: "Desarrollo del plan de contingencia documentado para actuar ante cortes de energía.", f: "2025-10-08", i: 713920.00 },
+                    { p: 3, r: "Verificación Operativa y Plan de Contingencia", c: "Validación de la operación y capacidad de los generadores de respaldo para sistemas de refrigeración y climatización.", f: "2025-10-14", i: 611860.00 },
+                    { p: 3, r: "Verificación Operativa y Plan de Contingencia", c: "Capacitación al equipo técnico sobre el plan de contingencia y el manejo de excursiones de temperatura.", f: "2025-10-23", i: 812940.00 },
+                    { p: 4, r: "Análisis de Riesgos y Evaluación de Activos", c: "Evaluación de vulnerabilidades en la red de control industrial que conecta sensores, robots y sistemas automatizados.", f: "2025-10-28", i: 713830.00 },
+                    { p: 4, r: "Diseño e Implementación de Controles de Seguridad", c: "Definición de políticas de control de acceso basadas en roles para el uso de los sistemas de software.", f: "2025-09-24", i: 882390.00 },
+                    { p: 4, r: "Diseño e Implementación de Controles de Seguridad", c: "Implementación de protocolos de comunicación segura para la red de robots móviles autónomos y sensores de monitoreo.", f: "2025-10-22", i: 714810.00 },
+                    { p: 4, r: "Configuración de Sistemas de Monitoreo y Detección", c: "Despliegue de um sistema de detección de intrusiones (IDS/IPS) en los segmentos críticos de la red.", f: "2025-10-15", i: 618400.00 },
+                    { p: 4, r: "Creación del Plan de Respuesta a Incidentes", c: "Elaboración del protocolo formal de respuesta a incidentes de ciberseguridad.", f: "2025-10-08", i: 513980.00 },
+                    { p: 5, r: "Definición de Requerimientos y Selección de Proveedor", c: "Documentación de los requerimientos funcionales específicos para um SGA de grado farmacéutico.", f: "2025-11-12", i: 580400.00 },
+                    { p: 5, r: "Definición de Requerimientos y Selección de Proveedor", c: "Análisis comparativo de las soluciones de proveedores líderes en la industria.", f: "2025-10-17", i: 871880.00 },
+                    { p: 5, r: "Definición de Requerimientos y Selección de Proveedor", c: "Negociación del contrato de licenciamiento y de los servicios de implementación.", f: "2025-10-24", i: 701920.00 },
+                    { p: 5, r: "Configuración y Parametrización del Sistema", c: "Parametrización de las reglas de negocio para la rotación de inventario (lógica FEFO - Primero que Expira, Primero que Sale).", f: "2025-11-06", i: 601400.00 },
+                    { p: 5, r: "Configuración y Parametrización del Sistema", c: "Configuración de la funcionalidad de trazabilidad por lote y número de serie para um seguimiento granular de los productos.", f: "2025-10-31", i: 501500.00 },
+                    { p: 5, r: "Capacitación, Pruebas y Puesta en Producción", c: "Desarrollo de manuales y guías rápidas para los usuarios finales.", f: "2025-11-04", i: 731860.00 },
+                    { p: 5, r: "Capacitación, Pruebas y Puesta en Producción", c: "Ejecución de las Pruebas de Aceptación del Usuario (UAT) com o equipo clave.", f: "2025-11-14", i: 580900.00 },
+                    { p: 5, r: "Capacitación, Pruebas y Puesta en Producción", c: "Planificación y ejecución de la estrategia de salida en vivo (Go-Live).", f: "2025-11-13", i: 571390.00 },
+                    { p: 6, r: "Planificación y Configuración de Rutas", c: "Configuración de algoritmos avanzados para la optimización de las rutas de entrega.", f: "2025-11-05", i: 880150.00 },
+                    { p: 6, r: "Planificación y Configuración de Rutas", c: "Creación de rutas maestras para las entregas programadas y recurrentes.", f: "2025-10-21", i: 830450.00 },
+                    { p: 6, r: "Gestión de Transportistas y Tarifas", c: "Digitalización y configuración de los contratos y las tarifas negociadas com os transportistas.", f: "2025-11-18", i: 718390.00 },
+                    { p: 6, r: "Gestión de Transportistas y Tarifas", c: "Establecimiento de indicadores de desempeño (KPIs) para la evaluación de los transportistas.", f: "2025-11-03", i: 613920.00 },
+                    { p: 6, r: "Integración de Sistemas de Visibilidad y Monitoreo", c: "Integración del SGT com os sistemas GPS de los vehículos para el seguimiento y la visibilidad de los envíos en tiempo real.", f: "2025-11-21", i: 510890.00 },
+                    { p: 6, r: "Implementación de Módulos Financieros y Capacitación", c: "Diseño y conducción de sesiones de capacitación para el equipo de logística y transporte.", f: "2025-11-12", i: 730280.00 },
+                    { p: 7, r: "Mapeo de Procesos y Diseño de la Arquitectura de Integración", c: "Análisis de los flujos de datos de negocio para establecer una \"única fuente de verdad\".", f: "2025-10-23", i: 882400.00 },
+                    { p: 7, r: "Mapeo de Procesos y Diseño de la Arquitectura de Integración", c: "Diseño de la arquitectura de integración, especificando los puntos de conexión (endpoints) y las tecnologías a utilizar.", f: "2025-10-24", i: 871690.00 },
+                    { p: 7, r: "Desarrollo y Configuración de Conectores", c: "Desarrollo del conector para la comunicación automática de pedidos desde el ERP al sistema de gestión de almacenes.", f: "2025-09-19", i: 712930.00 },
+                    { p: 7, r: "Desarrollo y Configuración de Conectores", c: "Configuración de la interfaz para el envío de los detalles de embarque desde el SGA al sistema de gestión de transporte.", f: "2025-11-04", i: 618390.00 },
+                    { p: 7, r: "Desarrollo y Configuración de Conectores", c: "Implementación de la lógica para el cruce de datos entre sistemas para la mitigación proactiva de riesgos.", f: "2025-11-26", i: 512940.00 },
+                    { p: 7, r: "Pruebas de Extremo a Extremo y Validación de Flujos", c: "Ejecución de pruebas simulando el ciclo completo de uma orden, desde la recepción del pedido hasta la entrega.", f: "2025-09-17", i: 879320.00 },
+                    { p: 7, r: "Pruebas de Extremo a Extremo y Validación de Flujos", c: "Documentación final de la arquitectura de integración y elaboración de los manuales de soporte técnico.", f: "2025-10-31", i: 712980.00 },
+                    { p: 8, r: "Análisis de Competencias y Diseño Curricular", c: "Definición de los nuevos perfiles de puesto requeridos, como técnicos cualificados, analistas de datos, etc.", f: "2025-11-04", i: 582400.00 },
+                    { p: 8, r: "Análisis de Competencias y Diseño Curricular", c: "Estructuración de las rutas de aprendizaje y los planes de estudio personalizados por cada rol.", f: "2025-10-30", i: 880160.00 },
+                    { p: 8, r: "Creación y Desarrollo de Materiales Didácticos", c: "Elaboración de manuales de operación para la supervisión de los nuevos sistemas automatizados.", f: "2025-12-05", i: 820430.00 },
+                    { p: 8, r: "Creación y Desarrollo de Materiales Didácticos", c: "Creación de módulos enfocados en funciones como la optimización de procesos y el control de calidad.", f: "2025-11-18", i: 718450.00 },
+                    { p: 8, r: "Creación y Desarrollo de Materiales Didácticos", c: "Preparación de los materiales y criterios para las evaluaciones teóricas y prácticas.", f: "2025-11-07", i: 613980.00 },
+                    { p: 8, r: "Ejecución y Logística de las Sesiones de Formación", c: "Impartición de los cursos de formación por instructores especializados en tecnología y logística farmacéutica.", f: "2025-11-25", i: 511900.00 },
+                    { p: 8, r: "Evaluación del Aprendizaje y Vinculación Estratégica", c: "Aplicación de las evaluaciones para medir la adquisición de las nuevas competencias.", f: "2025-12-02", i: 732300.00 },
+                    { p: 8, r: "Evaluación del Aprendizaje y Vinculación Estratégica", c: "Seguimiento del desempeño en el puesto de trabalho durante el periodo de adaptación.", f: "2025-12-10", i: 625680.00 },
+                    { p: 8, r: "Evaluación del Aprendizaje y Vinculación Estratégica", c: "Emisión de constancias y certificados de competencia como \"Personal 4.0\".", f: "2025-12-11", i: 515680.00 },
+                    { p: 9, r: "Definición y Formalización de Métricas de Desempeño", c: "Selección de los Indicadores Clave de Rendimiento (KPIs) para las áreas de inventario, cumplimiento y costos.", f: "2025-11-24", i: 881410.00 },
+                    { p: 9, r: "Definición y Formalización de Métricas de Desempeño", c: "Establecimiento de las metas de \"primer nivel\" para cada métrica.", f: "2025-10-29", i: 714930.00 },
+                    { p: 9, r: "Configuración de la Captura de Datos en Sistemas", c: "Programación de los sistemas para la captura automática de los datos necesarios para el cálculo de cada KPI.", f: "2025-11-13", i: 619450.00 },
+                    { p: 9, r: "Creación de Tableros de Control y Rutinas de Gestión", c: "Diseño de tableros de control (dashboards) para la visualización en tiempo real del desempeño operativo.", f: "2025-10-14", i: 513150.00 },
+                    { p: 9, r: "Creación de Tableros de Control y Rutinas de Gestión", c: "Capacitación al equipo sobre la interpretación de los tableros y la toma de decisiones basada en datos.", f: "2025-12-15", i: 514930.00 },
+                    { p: 10, r: "Planificación y Selección de Tecnología para el Piloto", c: "Definición del alcance de la prueba piloto: procesos, productos y área física a intervenir.", f: "2025-12-03", i: 581450.00 },
+                    { p: 10, r: "Planificación y Selección de Tecnología para el Piloto", c: "Especificación y compra del kit de hardware para el piloto, incluyendo um lector de portal y lectores portátiles.", f: "2025-11-05", i: 880170.00 },
+                    { p: 10, r: "Ejecución de Pruebas Controladas y Recopilación de Datos", c: "Etiquetado de um lote seleccionado de productos y palés para la ejecución de la prueba.", f: "2025-11-26", i: 718450.00 },
+                    { p: 10, r: "Ejecución de Pruebas Controladas y Recopilación de Datos", c: "Ejecución de conteos de ciclo rápidos utilizando los lectores portátiles para medir la velocidad del inventario.", f: "2025-10-06", i: 614910.00 },
+                    { p: 10, r: "Ejecución de Pruebas Controladas y Recopilación de Datos", c: "Simulación del proceso de despacho para verificar la correcta baja del inventario.", f: "2025-12-01", i: 826510.00 },
+                    { p: 10, r: "Análisis de Resultados y Elaboración del Caso de Negocio", c: "Análisis comparativo del tiempo y la precisión del proceso de recepción (manual vs. RFID).", f: "2025-12-15", i: 511840.00 },
+                    { p: 10, r: "Análisis de Resultados y Elaboración del Caso de Negocio", c: "Elaboración del caso de negocio detallado para justificar la expansión de la tecnología RFID a toda la operación.", f: "2025-12-01", i: 820770.00 },
+                    { p: 11, r: "Diseño del Piloto y Selección de Activos Críticos", c: "Selección de los equipos móviles de alto valor que serán rastreados, como montacargas o patines hidráulicos especializados.", f: "2025-11-20", i: 881450.00 },
+                    { p: 11, r: "Despliegue de la Infraestructura de Hardware y Software", c: "Instalación de la red de receptores fijos en el área de prueba para la detección de las señales.", f: "2025-12-04", i: 714980.00 },
+                    { p: 11, r: "Despliegue de la Infraestructura de Hardware y Software", c: "Configuración de la plataforma de software para la visualización de los activos en um mapa en tiempo real de la instalación.", f: "2025-11-26", i: 619450.00 },
+                    { p: 11, r: "Pruebas Operativas y Análisis de Movimiento", c: "Realización de pruebas funcionales para validar la localización instantánea de los equipos críticos.", f: "2025-12-11", i: 512980.00 },
+                    { p: 11, r: "Pruebas Operativas y Análisis de Movimiento", c: "Monitoreo y registro de los patrones de movimiento para analizar los flujos de trabalho.", f: "2025-11-13", i: 835120.00 },
+                    { p: 12, r: "Integración de Software y Creación de Diálogos", c: "Integración del software de voz com o Sistema de Gestión de Almacenes (SGA).", f: "2025-11-21", i: 578900.00 },
+                    { p: 12, r: "Integración de Software y Creación de Diálogos", c: "Programación de los comandos de confirmación verbal y los dígitos de verificación de ubicación.", f: "2025-12-05", i: 876430.00 },
+                    { p: 12, r: "Capacitación y Ejecución del Piloto", c: "Impartición de sesiones de entrenamiento sobre el uso del sistema de manos libres y sin necesidad de mirar pantallas.", f: "2025-11-27", i: 732980.00 },
+                    { p: 12, r: "Capacitación y Ejecución del Piloto", c: "Ejecución de la preparación de pedidos de prueba en um entorno controlado para recopilar datos de desempeño.", f: "2025-12-12", i: 734390.00 },
+                    { p: 12, r: "Medición de Desempeño y Análisis de Resultados", c: "Análisis de la tasa de errores para validar la mejora en la precisión, com um objetivo superior al 99.98%.", f: "2025-12-17", i: 600980.00 },
+                    { p: 12, r: "Medición de Desempeño y Análisis de Resultados", c: "Cuantificación del aumento de la productividad en comparación com o método de preparación anterior.", f: "2025-09-19", i: 516340.00 },
+                    { p: 12, r: "Medición de Desempeño y Análisis de Resultados", c: "Elaboración de um informe final com os resultados y la recomendación de negocio para el despliegue a gran escala.", f: "2025-12-17", i: 851180.00 },
+                    { p: 13, r: "Diseño y Configuración del Protocolo", c: "Mapeo del proceso de extremo a extremo para la gestión de solicitudes de emergencia (STAT).", f: "2025-11-12", i: 856270.00 },
+                    { p: 13, r: "Diseño y Configuración del Protocolo", c: "Establecimiento de um área de empaque dedicada y exclusiva para los pedidos de máxima urgencia.", f: "2025-11-24", i: 872080.00 },
+                    { p: 13, r: "Diseño y Configuración del Protocolo", c: "Selección y formalización de acuerdos de nivel de servicio com um servicio de mensajería médica 24/7 pre-aprobado.", f: "2025-11-21", i: 744520.00 },
+                    { p: 13, r: "Diseño y Configuración del Protocolo", c: "Programación del flujo de trabalho automatizado en el software para que el pedido eluda todos los procesos estándar.", f: "2025-09-18", i: 620400.00 },
+                    { p: 13, r: "Validación y Formalización del Proceso", c: "Preparación del plan de pruebas para la simulación completa de um escenario de entrega de máxima urgencia.", f: "2025-12-18", i: 513410.00 },
+                    { p: 13, r: "Validación y Formalización del Proceso", c: "Creación del procedimento operativo estándar (POE) que documenta los pasos a seguir por el personal.", f: "2025-10-23", i: 502670.00 },
+                    { p: 14, r: "Diagnóstico Operativo y Definición de Requerimientos", c: "Análisis del perfil de inventario y la velocidad de rotación de los productos para determinar los candidatos.", f: "2025-11-18", i: 570500.00 },
+                    { p: 14, r: "Diagnóstico Operativo y Definición de Requerimientos", c: "Cuantificación del potencial de optimización del espacio a través del uso de la altura vertical del almacén.", f: "2025-12-01", i: 870150.00 },
+                    { p: 14, r: "Estimación de la Inversión y Costos Operativos", c: "Solicitud de cotizaciones presupuestarias para el hardware, software e instalación del sistema automatizado.", f: "2025-09-24", i: 702340.00 },
+                    { p: 14, r: "Estimación de la Inversión y Costos Operativos", c: "Estimación de los costos anuales de mantenimiento, soporte y refacciones.", f: "2025-12-03", i: 600930.00 },
+                    { p: 14, r: "Proyección Financiera y Elaboración del Caso de Negocio", c: "Análisis de los beneficios cualitativos, como el aumento en la precisión a niveles casi perfectos y la habilitación de flujos de trabalho \"Goods-to-Person\".", f: "2025-12-17", i: 543670.00 },
+                    { p: 14, r: "Proyección Financiera y Elaboración del Caso de Negocio", c: "Cálculo de las métricas financieras clave, como el Retorno de Inversión y el periodo de recuperación de la inversión.", f: "2025-10-06", i: 552870.00 },
+                    { p: 14, r: "Proyección Financiera y Elaboración del Caso de Negocio", c: "Presentación ejecutiva del caso de negocio a la dirección para la toma de decisiones sobre la inversión.", f: "2025-12-19", i: 825540.00 },
+                    { p: 15, r: "Análisis de Mercado y Definición del Modelo de Servicio", c: "Investigación de la demanda potencial del servicio de esterilización como uma vantagem competitiva significativa para los clientes.", f: "2025-11-24", i: 524180.00 },
+                    { p: 15, r: "Evaluación Técnica y de Cumplimiento Regulatorio", c: "Especificación de los requerimientos técnicos para la instalación de autoclaves industriales para esterilización por vapor.", f: "2025-12-03", i: 873450.00 },
+                    { p: 15, r: "Evaluación Técnica y de Cumplimiento Regulatorio", c: "Investigación de las rigurosas normativas aplicables para la protección de los trabajadores y el control de emisiones del EtO.", f: "2025-12-11", i: 700970.00 },
+                    { p: 15, r: "Evaluación Técnica y de Cumplimiento Regulatorio", c: "Diseño conceptual de la distribución de las áreas, incluyendo la separación de zonas estériles de las no estériles.", f: "2025-12-16", i: 628980.00 },
+                    { p: 15, r: "Evaluación Técnica y de Cumplimiento Regulatorio", c: "Consulta com expertos sobre los permisos regulatorios necesarios para operar um centro de estas características.", f: "2025-09-23", i: 602350.00 },
+                    { p: 15, r: "Modelado Financiero y Desarrollo del Caso de Negocio", c: "Proyección de los costos operativos, incluyendo consumibles, personal especializado y mantenimiento preventivo.", f: "2025-12-08", i: 701890.00 },
+                    { p: 15, r: "Modelado Financiero y Desarrollo del Caso de Negocio", c: "Elaboración del informe final de factibilidad com el análisis de rentabilidad, riesgos y recomendaciones estratégicas.", f: "2025-12-19", i: 859480.00 },
+                    { p: 16, r: "Análisis Técnico y de Servicio", c: "Determinación de la clasificación ISO requerida (Clase 7 o Clase 8) según los servicios a ofrecer.", f: "2025-12-04", i: 574870.00 },
+                    { p: 16, r: "Análisis Técnico y de Servicio", c: "Especificación de los sistemas de filtración de aire (filtros HEPA) y de monitoreo ambiental continuo.", f: "2025-12-10", i: 870160.00 },
+                    { p: 16, r: "Análisis Técnico y de Servicio", c: "Descripción de los protocolos operativos, incluyendo los procedimentos estictos de vestimenta para el personal.", f: "2025-09-11", i: 750730.00 },
+                    { p: 16, r: "Evaluación Financiera y Estratégica", c: "Estructuración del modelo de precios para los servicios a ofrecer.", f: "2025-12-02", i: 782470.00 },
+                    { p: 16, r: "Evaluación Financiera y Estratégica", c: "Cálculo de las métricas de Retorno de Inversión (ROI) y valor presente neto (VPN) del proyecto.", f: "2025-12-18", i: 604590.00 },
+                    { p: 16, r: "Evaluación Financiera y Estratégica", c: "Presentación de la propuesta de inversión a la dirección para su aprobación.", f: "2025-12-19", i: 860450.00 }
+                ]
+            },
+            'CONSULTORIAS': {
+                name: 'RYSE CONSULTORÍAS',
+                projects: ["A-1 Dirección ejecutiva", "A-2 Análisis de mercado", "A-3 Marketing y ventas", "A-4 Desarrollo de productos y servicios", "A-5 Operaciones y logística", "A-6 Recursos Humanos", "A-7 Finanzas", "A-8 Compliance", "A-9 Proyecto ecuestre"],
+                concepts: [
+                    // A-1
+                    { p: 0, r: "Relación con Inversionistas", c: "Laboratorio Práctico para la Construcción de Reportes de Valor y Desempeño para el Consejo de Administración.", f: "2025-07-18", i: 173120.69 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Modelo Predictivo para la Detección y Desarrollo Acelerado de Talento de Alto Potencial.", f: "2025-07-18", i: 165241.38 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Foro para la Capitalización de Conocimiento y Sistematización de Prácticas Exitosas de Liderazgo.", f: "2025-08-07", i: 173008.62 },
+                    { p: 0, r: "Evaluación e Implementación de OKRs", c: "Estructuración del Ciclo de Vida y el Sistema de Gobernanza de los OKRs Corporativos.", f: "2025-08-12", i: 176870.69 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Ecosistema de Formación Continua para la Evolución Sostenible de las Capacidades de Liderazgo.", f: "2025-08-15", i: 366336.21 },
+                    { p: 0, r: "Evaluación e Implementación de OKRs", c: "Publicación del Manual de Gobernanza para el Sistema de Objetivos y Resultados Clave (OKR) en toda la empresa.", f: "2025-08-20", i: 365043.10 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Plan de Desarrollo de Liderazgo Individualizado Alineado con los Objetivos Estratégicos del Negocio.", f: "2025-08-21", i: 153008.62 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Encuentro de Sinergia entre Mentores y Líderes para la Transferencia de Conocimiento Tácito y Experiencial.", f: "2025-08-25", i: 366017.24 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "War Room Ejecutivo: Simulación de Decisiones en Escenarios de Disrupción Competitiva y de Mercado.", f: "2025-09-08", i: 174250.00 },
+                    { p: 0, r: "Capacitación para la Toma de Decisiones Críticas", c: "Veredicto de Madurez e Impacto Institucional sobre el Nuevo Estándar de Toma de Decisiones.", f: "2025-09-10", i: 366525.86 },
+                    { p: 0, r: "Evaluación e Implementación de OKRs", c: "Defensa del Caso de Negocio y Cuantificación del Retorno de la Inversión (ROI) del Piloto OKR.", f: "2025-09-15", i: 166370.69 },
+                    { p: 0, r: "Gobierno Corporativo", c: "Simulación de Escenarios Críticos para la Aplicación Práctica y Adopción de las Políticas de Gobernanza.", f: "2025-09-16", i: 169818.97 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Sustentación de Proyectos Estratégicos para la Optimización de Unidades de Negocio Clave.", f: "2025-09-17", i: 364887.93 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Framework Institucional para la Sostenibilidad de los Programas de Coaching y Mentoría Ejecutiva.", f: "2025-09-19", i: 366198.28 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Planes de Aceleración de Capacidades para la Próxima Generación de Directivos.", f: "2025-09-24", i: 365896.55 },
+                    { p: 0, r: "Evaluación e Implementación de OKRs", c: "Blueprint del Modelo OKR Tropicalizado a la Cultura y Procesos Operativos de Ryse Médica.", f: "2025-09-26", i: 370387.93 },
+                    { p: 0, r: "Capacitación para la Toma de Decisiones Críticas", c: "Estudio Comparativo de Escenarios Proyectados vs. Resultados Reales para la Optimización del Modelo Decisional.", f: "2025-10-06", i: 274250.00 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Innovation Summit: Defensa de Casos de Negocio de Alto Impacto ante el Comité de Inversiones.", f: "2025-10-07", i: 365741.38 },
+                    { p: 0, r: "Gobierno Corporativo", c: "Junta Ejecutiva de Consenso sobre el Diagnóstico de Gobernanza y Priorización de Iniciativas Estratégicas.", f: "2025-10-15", i: 364939.66 },
+                    { p: 0, r: "Capacitación para la Toma de Decisiones Críticas", c: "Mentoría Ejecutiva para la Aceleración de la Adopción del Modelo de Decisión en las Áreas Operativas.", f: "2025-10-16", i: 366396.55 },
+                    { p: 0, r: "Capacitación para la Toma de Decisiones Críticas", c: "Protocolo para la Institucionalización del “Modelo Ryse” de Toma de Decisiones de Alta Complejidad.", f: "2025-10-21", i: 273008.62 },
+                    { p: 0, r: "Evaluación e Implementación de OKRs", c: "Estrategia de Gestión del Cambio (Change Management) para la Adopción Sostenible de OKRs.", f: "2025-10-23", i: 272948.28 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Inmersión Práctica para la Activación del Nuevo Modelo de Liderazgo en los Equipos Operativos.", f: "2025-10-23", i: 364956.90 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Puesta en Marcha del Sistema de Gobernanza para el Monitoreo y Desarrollo del Talento Estratégico.", f: "2025-10-30", i: 365241.38 },
+                    { p: 0, r: "Relación con Inversionistas", c: "Jornada de Calibración de la Narrativa Corporativa para la Homologación y Consistencia de Mensajes Clave.", f: "2025-11-04", i: 366232.76 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Diagnóstico 360 y Plan de Calibración de Estilos de Liderazgo para la Gestión de Equipos de Alto Rendimiento.", f: "2025-11-11", i: 369818.97 },
+                    { p: 0, r: "Capacitación para la Toma de Decisiones Críticas", c: "Diagnóstico de Congruencia entre los Indicadores Clave de Desempeño (KPIs) y la Estrategia Institucional.", f: "2025-11-19", i: 366060.34 },
+                    { p: 0, r: "Fomento para el Desarrollo de Líderes dentro de la Empresa", c: "Inmersión Práctica en Metodologías Ágiles para el Prototipado y Validación de Proyectos de Innovación.", f: "2025-11-20", i: 366241.38 },
+                    { p: 0, r: "Relación con Inversionistas", c: "Calendario Maestro de Hitos y Entregables de Comunicación Financiera y Operativa para el Mercado.", f: "2025-11-24", i: 370491.38 },
+                    { p: 0, r: "Evaluación e Implementación de OKRs", c: "Junta Ejecutiva para la Resolución sobre el Escalamiento del Modelo OKR en la Organización.", f: "2025-11-25", i: 272939.66 },
+                    { p: 0, r: "Gobierno Corporativo", c: "Despliegue de Competencias en Gobernanza y Gestión de la Mejora Continua para Líderes de Unidades de Negocio.", f: "2025-11-27", i: 172862.07 },
+                    { p: 0, r: "Capacitación para la Toma de Decisiones Críticas", c: "Inmersión Estratégica para Líderes en la Detección de Señales Débiles y Alertas Tempranas del Mercado.", f: "2025-12-02", i: 172939.66 },
+                    { p: 0, r: "Gobierno Corporativo", c: "Laboratorio de Análisis de Casuística para la Aplicación de Principios de Gobierno Corporativo en Decisiones Clave.", f: "2025-12-10", i: 366370.69 },
+                    { p: 0, r: "Capacitación para la Toma de Decisiones Críticas", c: "Formalización del Acta de Transferencia de Capacidades y Verificación de Autonomía Decisional a Equipos.", f: "2025-12-17", i: 271456.90 },
+                    // A-2
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "War Room: Simulación de un Proceso de Licitación de Alta Complejidad bajo Presión Competitiva.", f: "2025-07-28", i: 482767.24 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Propuesta para la Optimización y Sofisticación del Portafolio de Productos y Servicios de Alto Valor.", f: "2025-08-08", i: 482827.59 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Sesión de Planificación Estratégica 2026: Sincronización de Áreas Comerciales Técnicas y Directivas.", f: "2025-08-20", i: 589163.79 },
+                    { p: 1, r: "Investigación de Precios", c: "Sesión de Calibración con el Equipo Comercial para la Integración de Benchmarking Competitivo en las Ofertas.", f: "2025-08-26", i: 591543.10 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Implementación de la Plataforma de Inteligencia Competitiva para la Toma de Decisiones en Licitaciones (Bid Intelligence).", f: "2025-08-27", i: 591500.00 },
+                    { p: 1, r: "Investigación de Precios", c: "Lanzamiento Controlado del Piloto de la Nueva Estructura de Precios en Mercados y Clientes Seleccionados.", f: "2025-09-15", i: 579560.34 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Scoring Model para la Ponderación y Calificación Estratégica de Oportunidades de Licitación.", f: "2025-09-17", i: 391543.10 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Activación de Planes de Acción Comerciales Derivados de la Inteligencia de Mercado Recopilada.", f: "2025-09-18", i: 579422.41 },
+                    { p: 1, r: "Investigación de Precios", c: "Formulación de Recomendaciones para la Evolución Estratégica del Portafolio de Precios.", f: "2025-09-29", i: 582724.14 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Mapa Estratégico de Oportunidades de Crecimiento en el Ecosistema de Salud Nacional e Internacional.", f: "2025-10-03", i: 494431.03 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Sesión de Innovación con Aliados Estratégicos para la Co-creación de Soluciones Integrales para el Sector Salud.", f: "2025-10-07", i: 579672.41 },
+                    { p: 1, r: "Investigación de Precios", c: "Puesta en Marcha del Tablero de Mando para el Monitoreo en Tiempo Real del Desempeño y Elasticidad de Precios.", f: "2025-10-24", i: 576741.38 },
+                    { p: 1, r: "Investigación de Precios", c: "Jornada de Institucionalización y Transferencia del Nuevo Framework de Gobernanza de Precios.", f: "2025-11-10", i: 582189.66 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Herramienta de Prospectiva para la Evaluación Proactiva de Nuevas Tendencias del Sector.", f: "2025-11-12", i: 483422.41 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Veredicto de Impacto y Plan de Acción sobre las Oportunidades de Mercado Priorizadas por el Comité Directivo.", f: "2025-11-26", i: 489422.41 },
+                    { p: 1, r: "Investigación de Precios", c: "Inmersión en Análisis de Rentabilidad y Simulación de Escenarios de Márgenes y Precios.", f: "2025-12-03", i: 582913.79 },
+                    { p: 1, r: "Investigación de Precios", c: "Taller de Despliegue de Capacidades Tácticas para la Ejecución de la Nueva Estrategia de Precios.", f: "2025-12-16", i: 483103.45 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Taller de Sinergia para la Traducción de Inteligencia de Mercado en Estrategias de Oferta Ganadoras.", f: "2025-12-16", i: 582500.00 },
+                    { p: 1, r: "Análisis de Tendencias en Licitaciones de Equipos Médicos", c: "Modelo Predictivo para la Identificación de Patrones de Comportamiento en Licitaciones Públicas y Privadas.", f: "2025-12-18", i: 491543.10 },
+                    // A-3
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Activación de la Bitácora Digital para la Gobernanza y Trazabilidad de Acuerdos y Compromisos Institucionales.", f: "2025-07-21", i: 576698.28 },
+                    { p: 2, r: "Evaluación de Resultados de Licitaciones", c: "Guías de Posicionamiento Estratégico y Diferenciación por Segmento de Cliente y Línea de Servicio.", f: "2025-07-25", i: 589620.69 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Planes de Acción para la Consolidación y Profundización de Alianzas de Alto Valor Estratégico.", f: "2025-08-04", i: 491646.55 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Formalización de Protocolos de Colaboración y Cartas de Intención con Entidades Gubernamentales y Privadas.", f: "2025-08-08", i: 582422.41 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Implementación de la Plataforma de Gobernanza para la Gestión de Relaciones con Aliados (SRM).", f: "2025-08-14", i: 577086.21 },
+                    { p: 2, r: "Evaluación de Resultados de Licitaciones", c: "Taller para la Arquitectura de Propuestas de Valor Basadas en la Inteligencia Competitiva Reciente.", f: "2025-08-19", i: 576974.14 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Sesión Institucional para la Presentación de la Estrategia de Valor Compartido y Generación de Sinergias.", f: "2025-09-11", i: 577198.28 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Sesión de Activación Inter-funcional del Plan de Relacionamiento con el Ecosistema Estratégico.", f: "2025-10-01", i: 491439.66 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Lanzamiento de Iniciativas Piloto de Valor Compartido con Instituciones Líderes del Sector.", f: "2025-10-03", i: 589422.41 },
+                    { p: 2, r: "Evaluación de Resultados de Licitaciones", c: "Hoja de Ruta para el Monitoreo y Gobernanza de la Implementación de Mejoras en el Proceso de Oferta.", f: "2025-10-22", i: 583103.45 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Sesión de Lanzamiento de Alianzas y Co-creación de Planes de Trabajo Conjuntos con Socios Estratégicos.", f: "2025-10-31", i: 494732.76 },
+                    { p: 2, r: "Evaluación de Resultados de Licitaciones", c: "Elaboración del Dossier Estratégico para el Fortalecimiento de la Ventaja Competitiva en Procesos de Licitación.", f: "2025-11-03", i: 579836.21 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Institucionalización del Calendario Anual de Hitos para la Gestión de Relaciones con el Ecosistema.", f: "2025-11-10", i: 577051.72 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Taller de Calibración de la Estrategia de Relacionamiento y Definición de Indicadores de Influencia y Reputación.", f: "2025-11-17", i: 491275.86 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Modelo de Gobernanza para la Sostenibilidad y Escalabilidad de las Alianzas Estratégicas Clave.", f: "2025-11-26", i: 579887.93 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Mecanismos de Co-gobierno y Medición de Impacto Conjunto para las Alianzas Estratégicas.", f: "2025-12-02", i: 483163.79 },
+                    { p: 2, r: "Evaluación de Resultados de Licitaciones", c: "Seminario para la Capitalización de Aprendizajes y Sistematización de Factores Críticos de Éxito en Licitaciones.", f: "2025-12-05", i: 489431.03 },
+                    { p: 2, r: "Evaluación de Resultados de Licitaciones", c: "Inmersión en los Nuevos Protocolos de Licitación y Herramientas de Inteligencia Comercial.", f: "2025-12-10", i: 483500.00 },
+                    { p: 2, r: "Desarrollo de relaciones institucionales sólidas", c: "Agenda Estratégica y Mapa de Ruta para la Gestión del Relacionamiento Institucional con Stakeholders Clave.", f: "2025-12-11", i: 483543.10 },
+                    // A-4
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Informe de Veredicto del Piloto y Recomendaciones para la Fase de Escalamiento o Desinversión.", f: "2025-07-22", i: 503741.38 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Actualización de la Hoja de Ruta Estratégica para la Innovación en Modelos de Negocio Integrando Lecciones Clave.", f: "2025-07-23", i: 514689.66 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Presentación de Esquemas de Colaboración y Vehículos de Co-inversión para Acelerar la Innovación.", f: "2025-07-31", i: 504637.93 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Herramienta de Gobernanza para el Seguimiento y la Medición del Avance de las Iniciativas Estratégicas.", f: "2025-08-07", i: 516439.66 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Junta Ejecutiva de Veredicto sobre Resultados del Piloto y Decisión Fundamentada de Escalamiento.", f: "2025-08-11", i: 497232.76 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Presentación Ejecutiva de Cierre para la Capitalización de Aprendizajes y la Definición de la Agenda de Innovación Futura.", f: "2025-08-19", i: 510818.97 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Sesión de Despliegue de Capacidades Analíticas Avanzadas en el Uso de Inteligencia Competitiva.", f: "2025-08-22", i: 504310.34 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Guía de Adaptación Táctica para Escenarios de Negociación y Competencia de Alta Intensidad.", f: "2025-08-27", i: 515982.76 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Lanzamiento del Piloto Controlado para la Medición del Desempeño y la Viabilidad de Nuevos Modelos de Negocio.", f: "2025-09-10", i: 504931.03 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Modelo de Gobernanza para la Toma de Decisiones y la Gestión de Sinergias en Alianzas Estratégicas.", f: "2025-09-11", i: 496741.38 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Formalización de Protocolos y Anexos Operativos para la Activación de Colaboraciones y Alianzas.", f: "2025-09-12", i: 504698.28 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Plan de Acción Institucional para la Capitalización de los Hallazgos del Análisis Competitivo.", f: "2025-09-22", i: 504353.45 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Dossier de Inteligencia Competitiva y Argumentarios de Venta para la Fuerza Comercial.", f: "2025-09-22", i: 504758.62 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Junta de Calibración Estratégica: Explotación de las Fortalezas de Ryse frente a las Vulnerabilidades Competitivas.", f: "2025-09-25", i: 504017.24 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Guía Institucional para el Diseño y la Ejecución de Asociaciones Público-Privadas (APPs) en el Sector Salud.", f: "2025-10-02", i: 514620.69 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Protocolo de Cierre y Verificación de las Condiciones Habilitadoras para la Implementación de Nuevos Modelos.", f: "2025-10-09", i: 510862.07 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Sesión de Co-creación con Aliados Estratégicos para la Exploración de Modelos de Negocio Disruptivos.", f: "2025-10-10", i: 496422.41 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Puesta en Marcha del Dashboard de Inteligencia Competitiva y sus Protocolos de Actualización en Tiempo Real.", f: "2025-10-13", i: 504577.59 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Sesión Ejecutiva de Veredicto sobre la Viabilidad Financiera y el Impacto Estratégico de Nuevos Modelos.", f: "2025-10-14", i: 505439.66 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Monitoreo de KPIs del Prototipo y Análisis de Sensibilidad Financiera Operativa y de Mercado.", f: "2025-10-17", i: 503775.86 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Matriz de Decisión Estratégica para el Lanzamiento y Escalabilidad de Nuevos Modelos de Servicio.", f: "2025-10-24", i: 514456.90 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Taller de Activación de Insights Competitivos para la Estrategia de Evolución del Portafolio de Productos y Servicios.", f: "2025-10-27", i: 516448.28 },
+                    { p: 3, r: "Análisis de la Competencia", c: "Documento de Posicionamiento Estratégico y Propuesta de Valor Diferenciada por Línea de Negocio.", f: "2025-11-04", i: 510801.72 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Documento de Capitalización de Aprendizajes y Sistematización de la Propiedad Intelectual Generada en el Piloto.", f: "2025-11-05", i: 510741.38 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Matriz de Decisión para la Evaluación y Priorización de Oportunidades de Negocio Innovadoras.", f: "2025-11-21", i: 505025.86 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Plan de Activación y Hoja de Ruta Detallada para el Despliegue de Alianzas Prioritarias.", f: "2025-11-28", i: 510793.10 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Informe Final de Veredicto sobre la Viabilidad y Adopción de los Modelos de Negocio Evaluados.", f: "2025-12-03", i: 496767.24 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Sesión Final de Alineación Estratégica con la Dirección para la Activación Go/No-Go de Modelos Innovadores.", f: "2025-12-05", i: 496793.10 },
+                    { p: 3, r: "Desarrollo de Modelos de Negocio Innovadores", c: "Propuesta para el Lanzamiento de una Unidad de Negocio Piloto para la Validación de un Modelo Innovador.", f: "2025-12-08", i: 510939.66 },
+                    // A-5
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Formalización de los Protocolos de Calidad y Gobernanza de Datos que alimentan el Sistema de KPIs.", f: "2025-07-18", i: 400439.66 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Verificación de la Eficiencia Operativa y la Adopción de los Procedimientos Documentados del SGC.", f: "2025-07-21", i: 399758.62 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Activación de Iniciativas de Mejora Estratégica Basadas en el Diagnóstico del SGC.", f: "2025-07-25", i: 311672.41 },
+                    { p: 4, r: "Proyecto de Optimización del Manejo de Inventarios", c: "Formulación del Informe de Impacto Financiero y Cuantificación del Retorno de la Inversión (ROI) del Proyecto de Inventarios.", f: "2025-07-29", i: 307362.07 },
+                    { p: 4, r: "Proyecto para la puesta en marcha del nuevo almacen", c: "Diseño de Mecanismos de Gobernanza para la Sostenibilidad y la Evolución de la Mejora Continua en Logística.", f: "2025-07-30", i: 305603.45 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Elaboración del Caso de Negocio que Cuantifica el Valor Generado por la Adopción del SGC.", f: "2025-07-31", i: 499767.24 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Protocolización y Despliegue Institucional de los Manuales Optimizados de Calidad y Operaciones.", f: "2025-08-01", i: 313663.79 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Diagnóstico de Madurez en la Adopción y el Uso Estratégico de KPIs en las Unidades de Negocio.", f: "2025-08-12", i: 311000.00 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Acreditación de la Alineación Estratégica de los KPIs Institucionales con los Objetivos 2025.", f: "2025-08-13", i: 308577.59 },
+                    { p: 4, r: "Proyecto para la puesta en marcha del nuevo almacen", c: "Diagnóstico Comparativo de Desempeño (Antes vs. Después) y Validación de la Efectividad de las Mejoras Implementadas.", f: "2025-08-25", i: 299267.24 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Propuesta del Plan de Optimización de Desempeño Institucional Basado en la Inteligencia de KPIs.", f: "2025-08-26", i: 300439.66 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Despliegue Institucional de los Dashboards de Desempeño para la Toma de Decisiones Tácticas y Estratégicas.", f: "2025-08-28", i: 311137.93 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Monitoreo de efectividad y tiempo de respuesta en los canales de comunicación implementados", f: "2025-09-03", i: 303112.07 },
+                    { p: 4, r: "Proyecto para la puesta en marcha del nuevo almacen", c: "Validación de la Estabilidad Operativa y el Cumplimiento de KPIs del Nuevo Centro de Distribución.", f: "2025-09-05", i: 307612.07 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Protocolo de Cierre y Auditoría de Impacto de los Planes de Acción Correctiva y Preventiva (CAPA).", f: "2025-09-09", i: 307000.00 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Consolidación de Resultados de Desempeño y Formulación de Planes de Desarrollo y Mejora Continua.", f: "2025-09-09", i: 307887.93 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Consolidación de la Retroalimentación del Negocio en la Versión Final de los Activos Documentales del SGC.", f: "2025-09-15", i: 309051.72 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Validación de la Implementación y el Nivel de Adopción de las Herramientas de Monitoreo de KPIs.", f: "2025-09-24", i: 433525.86 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Cierre del Cronograma de Monitoreo y Emisión del Reporte Consolidado de Cumplimiento y Desempeño.", f: "2025-09-29", i: 312663.79 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Sesión de Calibración Estratégica para la Evolución y Ciclo de Vida del Portafolio de KPIs.", f: "2025-09-30", i: 308543.10 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Verificación de la Institucionalización de las Normas y Estándares del SGC en la Operación Diaria.", f: "2025-10-08", i: 313379.31 },
+                    { p: 4, r: "Proyecto de Optimización del Manejo de Inventarios", c: "Ratificación Funcional del Sistema de Alertas Predictivas y Reportes Automatizados de Gestión de Inventario.", f: "2025-10-09", i: 307543.10 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Protocolo de Cierre de Hallazgos de Auditoría y Verificación de la Sostenibilidad de las Soluciones Implementadas.", f: "2025-10-10", i: 313646.55 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Validación de Cierre del Ciclo de Mejora de Procesos Críticos y la Cuantificación de los Beneficios Obtenidos.", f: "2025-10-10", i: 311681.03 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Sello de Conformidad y Validación de Requisitos Auditables para el Ecosistema de Proveedores Estratégicos.", f: "2025-10-13", i: 313612.07 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Análisis de Impacto y Cuantificación del Retorno de la Inversión del Programa de Fortalecimiento de Capacidades.", f: "2025-10-16", i: 303612.07 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Revisión funcional del sistema centralizado de gestión de quejas y análisis de su integración con procesos internos", f: "2025-10-20", i: 311172.41 },
+                    { p: 4, r: "Proyecto para la puesta en marcha del nuevo almacen", c: "Asesoría Estratégica para la Formalización y la Documentación de la Nueva Línea Base de Desempeño Operativo.", f: "2025-10-20", i: 311603.45 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Comprobación de la Adopción y el Cumplimiento de las Políticas de Calidad en los Procesos Transversales.", f: "2025-10-22", i: 308827.59 },
+                    { p: 4, r: "Proyecto para la puesta en marcha del nuevo almacen", c: "Verificación Final de Procesos y Sincronización de Sistemas Post-Migración y Estabilización de Inventario.", f: "2025-10-29", i: 312982.76 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Calibración de las Metas Operativas de la Compañía Basada en el Análisis Predictivo de Datos Históricos.", f: "2025-11-07", i: 308250.00 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Informe de Evolución y Madurez del Desempeño y la Resiliencia de la Cadena de Suministro.", f: "2025-11-11", i: 503525.86 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Seguimiento al uso activo del SGC por parte de la Alta Dirección en la toma de decisiones estratégicas y operativas", f: "2025-11-12", i: 299293.10 },
+                    { p: 4, r: "Proyecto para la puesta en marcha del nuevo almacen", c: "Entrega del Informe de Cierre y Veredicto Estratégico del Proyecto de Adequación y Puesta en Marcha del Almacén.", f: "2025-11-14", i: 307456.90 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Matriz Maestra de KPIs incluyendo sus Protocolos de Gobernanza Frecuencia y Responsables.", f: "2025-11-17", i: 308896.55 },
+                    { p: 4, r: "Proyecto para la puesta en marcha del nuevo almacen", c: "Dictamen Técnico sobre la Eficiencia la Capacidad y la Escalabilidad del Nuevo Modelo Operativo Logístico.", f: "2025-11-21", i: 299767.24 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Veredicto sobre la Calidad y la Estandarización en la Captura de Datos dentro del Sistema de Gestión.", f: "2025-11-25", i: 489767.24 },
+                    { p: 4, r: "Proyecto de Optimización del Manejo de Inventarios", c: "Declaratoria de Cierre y Validación de la Implementación Exitosa del Nuevo Modelo de Abastecimiento.", f: "2025-11-26", i: 303525.86 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Informe de Veredicto y Recomendaciones Estratégicas Derivadas de los Simulacros de Auditoría.", f: "2025-12-01", i: 313163.79 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Protocolización de la Versión Maestra de la Documentación del SGC y su Despliegue en la Plataforma Digital.", f: "2025-12-09", i: 308491.38 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Informe Consolidado de Inteligencia del Cliente Patrones de Comportamiento y Causas Raíz.", f: "2025-12-12", i: 311724.14 },
+                    { p: 4, r: "Proyecto de Optimización del Manejo de Inventarios", c: "Control del Despliegue de Capacidades y su Aplicación Práctica en la Gestión Diaria del Inventario.", f: "2025-12-12", i: 311077.59 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Evaluación de Desempeño y Acreditación de Competencias en la Gestión de Situaciones Críticas con Clientes.", f: "2025-12-15", i: 308698.28 },
+                    { p: 4, r: "Proyecto de Implementaciones de Mejoras relacionadas en el Sistema de Gestión de Calidad", c: "Formulación de Recomendaciones de Negocio a partir del Análisis Predictivo de los KPIs.", f: "2025-12-18", i: 300577.59 },
+                    // A-6
+                    { p: 5, r: "Gestión de Diversidad e Inclusión", c: "Validación del Ciclo de Programas de Sensibilización y el Consolidado de su Impacto en la Cultura.", f: "2025-07-24", i: 354008.62 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Evaluación y Actualización de la Matriz de Talento (9-Box) y los Mapas de Sucesión Basados en Desempeño.", f: "2025-07-28", i: 449939.66 },
+                    { p: 5, r: "Gestión de Diversidad e Inclusión", c: "Veredicto del Análisis de Benchmarking y Entrega del Reporte de Posicionamiento Competitivo en DEI.", f: "2025-07-29", i: 359543.10 },
+                    { p: 5, r: "Gestión de Diversidad e Inclusión", c: "Análisis de Resultados frente a los KPIs de Diversidad e Inclusión y la Medición de su Impacto.", f: "2025-07-30", i: 347456.90 },
+                    { p: 5, r: "Planificación de Sucesión", c: "Emisión del Acta de Protocolización y Despliegue de la Versión Final y Actualizada del Plan de Sucesión.", f: "2025-08-01", i: 349974.14 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Catálogo Maestro y Protocolización de la Arquitectura de Perfiles de Competencias por Rol.", f: "2025-08-05", i: 355267.24 },
+                    { p: 5, r: "Planificación de Sucesión", c: "Informe de Cierre y Transferencia del Portafolio de Activos y Materiales del Programa de Sucesores.", f: "2025-08-14", i: 354017.24 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Formalización de Alianzas Estratégicas con Instituciones Educativas y Headhunters para la Atracción de Talento.", f: "2025-08-22", i: 354086.21 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Informe de Resultados y Transferencia del Framework de Liderazgo para la Gestión de la Adaptabilidad Organizacional.", f: "2025-08-28", i: 350068.97 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Presentación del Informe Final de Optimización Estratégica Detallando los Ajustes y los Resultados Cuantitativos.", f: "2025-09-01", i: 354586.21 },
+                    { p: 5, r: "Gestión de Diversidad e Inclusión", c: "Protocolo de Transferencia y Capacitación en el Uso del Tablero de Mando para el Monitoreo de DEI.", f: "2025-09-02", i: 354000.00 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Hoja de Ruta Estratégica para la Evolución de la Gestión del Capital Humano en el Próximo Ciclo.", f: "2025-09-03", i: 349689.66 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Emisión del Dictamen de Madurez para el Cambio y Presentación de la Hoja de Ruta de Transformación Cultural.", f: "2025-09-12", i: 354120.69 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Transferencia del Paquete de Activos de Marca Empleadora y del Plan de Medios para Campañas de Atracción.", f: "2025-09-16", i: 359258.62 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Dictamen Anual sobre la Efectividad y el Retorno de la Inversión de la Estrategia Integral de Talento.", f: "2025-09-23", i: 354801.72 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Sesión Ejecutiva de Cierre para la Consolidación de la Transformación y la Definición de los Próximos Pasos.", f: "2025-10-01", i: 350086.21 },
+                    { p: 5, r: "Gestión de Diversidad e Inclusión", c: "Comprobación de Cierre de la Fase de Diagnóstico y Análisis de la Situación Actual de Diversidad e Inclusión.", f: "2025-10-02", i: 350396.55 },
+                    { p: 5, r: "Planificación de Sucesión", c: "Dictamen Final de Criticidad y Validación del Mapa de Roles Estratégicos con el Comité Directivo.", f: "2025-10-14", i: 354043.10 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Presentación del Mapa de Barreras Organizacionales y Taller de Priorización Estratégica de Iniciativas.", f: "2025-10-15", i: 354250.00 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Informe Final de Impacto de las Estrategias de Optimización y Retención de Talento Clave.", f: "2025-10-17", i: 359379.31 },
+                    { p: 5, r: "Planificación de Sucesión", c: "Compilación y Entrega del Dossier de Transferencia de Conocimiento al Comité de Talento y Sucesión.", f: "2025-10-27", i: 359620.69 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Reporte Ejecutivo de Evaluación de Impacto y Cuantificación del ROI de la Transformación.", f: "2025-10-28", i: 350189.66 },
+                    { p: 5, r: "Gestión de Diversidad e Inclusión", c: "Manual Operativo de Prácticas Inclusivas y su Despliegue en toda la Organización.", f: "2025-11-05", i: 355517.24 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Evaluación de la Efectividad de la Estrategia de Comunicación y Reporte de Impacto en el Clima y la Adopción Organizacional.", f: "2025-11-06", i: 355189.66 },
+                    { p: 5, r: "Planificación de Sucesión", c: "Presentación al Comité Directivo del Informe de Exposición de Riesgo y Cobertura del Plan de Sucesión.", f: "2025-11-13", i: 350379.31 },
+                    { p: 5, r: "Planificación de Sucesión", c: "Creación y Entrega de los Planes de Desarrollo Individualizados y Acelerados para Candidatos a Sucesión.", f: "2025-11-17", i: 354293.10 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Diagnóstico Final de Capacidades Organizacionales y Veredicto sobre las Brechas Estratégicas a Cerrar.", f: "2025-11-18", i: 350025.86 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Dictamen Final y Estratégico sobre las Necesidades y Brechas de Talento por Región Geográfica.", f: "2025-11-21", i: 354275.86 },
+                    { p: 5, r: "Gestión de Diversidad e Inclusión", c: "Veredicto de Acreditación de Competencias en Liderazgo Inclusivo para la Plana Gerencial y Directiva.", f: "2025-11-24", i: 359508.62 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Dictamen de Madurez sobre la Cultura Organizacional de Agilidad Adaptación al Cambio y Resiliencia.", f: "2025-12-01", i: 354068.97 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Sesión de Veredicto sobre el Avance de Competencias y el Plan de Sostenibilidad de los Programas de Desarrollo.", f: "2025-12-03", i: 349939.66 },
+                    { p: 5, r: "Planificación de Sucesión", c: "Evaluación Final y Validación de la Preparación de los Candidatos para Asumir Roles Críticos de Sucesión.", f: "2025-12-11", i: 354396.55 },
+                    { p: 5, r: "Gestion de Talento Humano (CDMX GDL y Torreón)", c: "Diagnóstico y Cuantificación del Impacto de los Programas de Formación en los Resultados de las Unidades de Negocio.", f: "2025-12-15", i: 355025.86 },
+                    { p: 5, r: "Adaptación a Cambios Organizacionales", c: "Supervisión de la Adopción e Impacto de las Nuevas Tecnologías en la Eficiencia de la Cadena de Valor Logística.", f: "2025-12-16", i: 359370.69 },
+                     // A-7
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Supervisión de la Efectividad del Sistema de Monitoreo en la Optimización del Control Presupuestal.", f: "2025-07-23", i: 356129.31 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Emisión de la Declaratoria Final de Valor Generado Cuantificando el Impacto Financiero y Operativo Total.", f: "2025-07-24", i: 358181.03 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Veredicto Estratégico sobre el Balance Óptimo entre la Rentabilidad por Producto y la Participación de Mercado.", f: "2025-08-04", i: 363129.31 },
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Elaboración y Presentación del Informe Anual de Desempeño y Eficiencia Presupuestal ante la Dirección.", f: "2025-08-05", i: 350310.34 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Elaboración del Informe Ejecutivo de Cierre que Detalla el Impacto y el ROI del Plan de Eficiencia Operativa.", f: "2025-08-11", i: 360370.69 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Análisis y Veredicto del Rendimiento Real del Portafolio de Inversión frente a los Benchmarks de Mercado.", f: "2025-08-15", i: 357250.00 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Emisión del Memorándum Ejecutivo de Cierre del Proyecto Estratégico de Transformación de la Gestión de Tesorería.", f: "2025-08-21", i: 353698.28 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Auditoría de Resultados y Cuantificación Precisa del Valor Generado por las Iniciativas de Optimización de Costos.", f: "2025-09-01", i: 363051.72 },
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Emisión del Informe Consolidado de Desviaciones y Análisis Causa-Raíz del Ciclo Presupuestal.", f: "2025-09-02", i: 360431.03 },
+                    { p: 6, r: "Diagnóstico de la Estructura Fiscal y Arquitectura de Optimización", c: "Diagnóstico 360 de la Exposición y Eficiencia Fiscal Actual", f: "2025-09-04", i: 360482.76 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Dictamen Final sobre el Impacto de la Política de Liquidez en la Salud y la Flexibilidad Financiera de la Empresa.", f: "2025-09-05", i: 362948.28 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Elaboración del Caso de Éxito del Proyecto de Rentabilidad Documentando la Metodología y el Retorno de la Inversión.", f: "2025-09-19", i: 360508.62 },
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Sesión de Transferencia de Conocimiento de la Metodología de Control Presupuestal al Comité Financiero.", f: "2025-09-23", i: 363431.03 },
+                    { p: 6, r: "Diagnóstico de la Estructura Fiscal y Arquitectura de Optimización", c: "Mapa de Riesgos y Oportunidades Tributarias en el Marco Regulatorio Vigente", f: "2025-09-25", i: 357439.66 },
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Programa de Acreditación de Capacidades para los Usuarios Clave en la Operación y Gestión del Sistema.", f: "2025-09-30", i: 363620.69 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Emisión del Memorándum de Conclusiones y Recomendaciones Estratégicas del Análisis de Rentabilidad.", f: "2025-10-02", i: 359922.41 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Creación del Balance Final de la Gestión de Tesorería Cuantificando los Resultados los Ahorros y el Valor Generado.", f: "2025-10-21", i: 358008.62 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Cuantificación del Impacto en Márgenes y Posicionamiento de Mercado de la Nueva Estrategia de Precios.", f: "2025-10-28", i: 353422.41 },
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Comprobación de la Adopción y la Eficacia de los Nuevos Procesos de Autorización y Control de Egresos.", f: "2025-10-28", i: 356000.00 },
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Protocolo de Optimización Final de los Reportes y Dashboards Presupuestales basado en la Retroalimentación de los Stakeholders.", f: "2025-10-29", i: 353508.62 },
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Entrega del Informe de Cierre y Evaluación de Desempeño del Ejercicio Presupuestal 2025", f: "2025-10-31", i: 357422.41 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Acreditación de Competencias del Equipo de Tesorería en la Nueva Metodología de Gestión Financiera Estratégica.", f: "2025-11-04", i: 358051.72 },
+                    { p: 6, r: "Diagnóstico de la Estructura Fiscal y Arquitectura de Optimización", c: "Programa de Inmersión y Capacitación para el Equipo Financiero-Contable", f: "2025-11-06", i: 357870.69 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Clausura Formal y Sellado del Expediente del Proyecto para su Resguardo y Consulta Histórica por Auditoría.", f: "2025-11-14", i: 357293.10 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Dictamen Final sobre la Madurez la Eficiencia y la Sostenibilidad del Nuevo Modelo de Gestión de Tesorería.", f: "2025-11-18", i: 360068.97 },
+                    { p: 6, r: "Desarrollo y gestión presupuestal", c: "Análisis Estratégico de las Causas Raíz de las Desviaciones Presupuestales Significativas y sus Implicaciones.", f: "2025-11-27", i: 360250.00 },
+                    { p: 6, r: "Diagnóstico de la Estructura Fiscal y Arquitectura de Optimización", c: "Implementación del Tablero de Control para el Monitoreo de KPIs Fiscales Clave", f: "2025-11-28", i: 356043.10 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Evaluación de Precisión y Calibración del Modelo de Pronóstico de Flujo de Caja (Cash Flow Forecasting).", f: "2025-12-01", i: 363387.93 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Cuantificación del Impacto de la Estrategia en el Balance Óptimo entre la Liquidez Operativa y el Rendimiento del Capital.", f: "2025-12-04", i: 359870.69 },
+                    { p: 6, r: "Diagnóstico de la Estructura Fiscal y Arquitectura de Optimización", c: "Hoja de Ruta para la Implementación Gradual de la Nueva Estructura Fiscal", f: "2025-12-08", i: 357741.38 },
+                    { p: 6, r: "Diagnóstico de la Estructura Fiscal y Arquitectura de Optimización", c: "Elaboración del Informe de Valor Generado Cuantificando el Impacto del Proyecto Fsical  y la Calidad de la Planeación Financiera.", f: "2025-12-11", i: 358000.00 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Medición y Análisis del Incremento de Rentabilidad Directamente Atribuible a las Recomendaciones Implementadas.", f: "2025-12-15", i: 356482.76 },
+                    { p: 6, r: "Gestion del Area de Tesoreria", c: "Dictamen Final sobre la Efectividad de la Estrategia de Inversión en la Optimización del Balance Riesgo-Rendimiento.", f: "2025-12-17", i: 356396.55 },
+                    { p: 6, r: "Análisis de Rentabilidad", c: "Protocolo de Integración y Archivo del Expediente Maestro del Proyecto de Análisis de Rentabilidad 2025.", f: "2025-12-18", i: 360293.10 },
+                    // A-8
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Análisis de la legislación anticorrupción aplicable al sector salud", f: "2025-07-28", i: 142982.76 },
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Mapeo de los riesgos de integridad en cada etapa del ciclo de licitaciones", f: "2025-08-07", i: 159275.86 },
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Establecimiento del proceso de consulta y escalamiento para dilemas éticos en licitaciones", f: "2025-08-19", i: 108189.66 },
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Redacción del Código de Conducta con capítulo sobre ventas a gobierno", f: "2025-08-29", i: 149000.00 },
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Elaboración de la política de \"Cero Tolerancia\" al Soborno y la Corrupción (ABAC)", f: "2025-09-10", i: 168318.97 },
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Establecimiento de la política de interacciones de valor (regalos, viáticos, patrocinios) con el sector público", f: "2025-09-22", i: 152724.14 },
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Establecimiento del protocolo para la gestión de conflictos de interés", f: "2025-10-01", i: 140784.48 },
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Creación de la política de debida diligencia para agentes y distribuidores", f: "2025-10-13", i: 156439.66 },
+                    { p: 7, r: "Fundación y Marco Normativo de Integridad", c: "Elaboración del manual de investigación interna para denuncias de corrupción", f: "2025-10-22", i: 112413.79 },
+                    { p: 7, r: "Despliegue, Capacitación y Monitoreo", c: "Taller presencial \"Riesgos y Controles en Licitaciones\" para el equipo comercial", f: "2025-11-03", i: 160155.17 },
+                    { p: 7, r: "Despliegue, Capacitación y Monitoreo", c: "Diseño e implementación del proceso de declaración y adhesión anual a las políticas de integridad", f: "2025-11-12", i: 95043.10 },
+                    { p: 7, r: "Despliegue, Capacitación y Monitoreo", c: "Implementación y difusión de la línea ética anónima y confidencial", f: "2025-11-24", i: 129741.38 },
+                    { p: 7, r: "Despliegue, Capacitación y Monitoreo", c: "Diseño de \"checkpoints\" de integridad en el proceso de licitación", f: "2025-12-03", i: 181724.14 },
+                    { p: 7, r: "Auditoría y Sostenibilidad del Programa", c: "Diseño de un sistema de monitoreo continuo y revisiones periódicas (spot-checks) de cumplimiento", f: "2025-12-15", i: 191767.24 },
+                    { p: 7, r: "Auditoría y Sostenibilidad del Programa", c: "Preparación del informe anual para el Consejo de Administración sobre la salud del programa de integridad", f: "2025-12-19", i: 179887.93 },
+                    // A-9
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Análisis del ecosistema competitivo en México (principales jugadores, modelos de negocio, posicionamiento).", f: "2025-07-29", i: 237534.48 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Estudio del perfil y las necesidades del consumidor de alta gama (propietarios, jinetes).", f: "2025-08-01", i: 228517.24 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Investigación de tendencias globales en bienestar, tecnología y modelos de negocio ecuestre.", f: "2025-08-06", i: 212068.97 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Reporte sobre el marco regulatorio, barreras de entrada y trámites esenciales (SADER, FEM, NOMs).", f: "2025-08-11", i: 219887.93 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Desarrollo del brief arquitectónico y de ingeniería con enfoque en bienestar y sostenibilidad.", f: "2025-08-14", i: 258836.21 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Diseño de la distribución de áreas (layout) del centro: caballerizas, pistas, centro de bienestar, etc.", f: "2025-08-19", i: 241422.41 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Desarrollo del plan de manejo ambiental y de terrenos.", f: "2025-08-22", i: 215706.90 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Obtención de la licencia de explotación ganadera y aviso de funcionamiento ante SENASICA.", f: "2025-08-27", i: 194198.28 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Proceso de registro y afiliación del club ante la Federación Ecuestre Mexicana (FEM).", f: "2025-08-29", i: 189655.17 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Elaboración de un plan de cumplimiento proactivo con las NOMs y los reglamentos de la FEM/FEI.", f: "2025-09-01", i: 207258.62 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Definición de perfiles y proceso de selección del Gerente General.", f: "2025-09-04", i: 237077.59 },
+                    { p: 8, r: "Planificación, Diseño y Puesta en Marcha del Centro Ecuestre", c: "Búsqueda y contratación del Entrenador Jefe y del Director de Bienestar Equino.", f: "2025-09-09", i: 251129.31 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Taller ejecutivo para la definición de la visión, misión y valores del centro.", f: "2025-09-12", i: 224155.17 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Desarrollo de la propuesta de valor única, centrada en el concepto del \"Caballo Cuantificado\".", f: "2025-09-18", i: 284706.90 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Definición de la especialización deportiva principal para enfocar la inversión.", f: "2025-09-23", i: 185379.31 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Diseño del portafolio de servicios de pensión y entrenamiento base.", f: "2025-09-26", i: 189698.28 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Creación del catálogo de servicios de bienestar avanzado (fisioterapia, rehabilitación, terapias alternativas).", f: "2025-10-01", i: 232758.62 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Desarrollo de los programas de nutrición científica de alto rendimiento.", f: "2025-10-03", i: 219870.69 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Conceptualización del programa de desarrollo y carrera para caballos de alto rendimiento.", f: "2025-10-06", i: 241448.28 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Desarrollo de la identidad de marca (naming, narrativa, identidad visual) para un posicionamiento de ultra-lujo.", f: "2025-10-09", i: 250000.00 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Diseño del plan de comunicación interna y reporteo para los propietarios.", f: "2025-10-14", i: 224267.24 },
+                    { p: 8, r: "Diseño del Modelo de Negocio y la Propuesta de Valor Única", c: "Creación del concepto para eventos y clínicas privadas para fortalecer la cohesión y el conocimiento interno.", f: "2025-10-17", i: 254724.14 },
+                    { p: 8, r: "Blueprint Técnico y Operativo", c: "Análisis comparativo y selección de software de gestión integral de establos.", f: "2025-10-22", i: 228448.28 },
+                    { p: 8, r: "Blueprint Técnico y Operativo", c: "Investigación y recomendación de tecnologías \"wearable\" y de monitoreo de rendimiento.", f: "2025-10-27", i: 211206.90 },
+                    { p: 8, r: "Blueprint Técnico y Operativo", c: "Evaluación de equipos de diagnóstico y rehabilitación de alta tecnología.", f: "2025-10-30", i: 219827.59 },
+                    { p: 8, r: "Blueprint Técnico y Operativo", c: "Creación del organigrama y perfiles de puesto para el personal clave", f: "2025-11-05", i: 181068.97 },
+                    { p: 8, r: "Blueprint Técnico y Operativo", c: "Mapeo de los procesos operativos críticos (protocolos de cuidado, salud, alimentación)", f: "2025-11-07", i: 198327.59 },
+                    { p: 8, r: "Blueprint Técnico y Operativo", c: "Diseño del plan de bioseguridad y gestión de emergencias sanitarias.", f: "2025-11-10", i: 207267.24 },
+                    { p: 8, r: "Blueprint Técnico y Operativo", c: "Desarrollo del modelo logístico para la participación en el circuito de competencias.", f: "2025-11-13", i: 189974.14 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Estimación detallada de costos de adquisición de terreno e infraestructura.", f: "2025-11-18", i: 216181.03 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Presupuesto de equipamiento mayor (equipo de bienestar, maquinaria, vehículos).", f: "2025-11-20", i: 202586.21 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Análisis del Valor Patrimonial y Costos de Oportunidad de la Manada Actual.", f: "2025-11-24", i: 194224.14 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Modelado de costos fijos y variables (nómina, alimentación, servicios veterinarios, mantenimiento).", f: "2025-11-26", i: 181034.48 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Análisis y proyección de costos asociados al circuito de competencias.", f: "2025-11-28", i: 173180.17 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Estimación del presupuesto anual de tecnología y renovación de equipos.", f: "2025-12-01", i: 166715.52 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Proyección de costos de seguros y cumplimiento normativo.", f: "2025-12-04", i: 288827.59 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Cálculo del punto de equilibrio operativo (break-even point) del centro ecuestre.", f: "2025-12-09", i: 258887.93 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Definición de las métricas de rendimiento financiero clave (KPIs financieros) para el monitoreo.", f: "2025-12-11", i: 237517.24 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Análisis de sensibilidad sobre las 3 variables de costo más críticas (alimentos, personal, energía).", f: "2025-12-15", i: 241379.31 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Elaboración del documento \"Plan Maestro del Proyecto Ecuestre\", consolidando todos los análisis (mercado, operativo, técnico).", f: "2025-12-17", i: 224137.93 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Entrega del modelo financiero interactivo con proyecciones y análisis de sensibilidad.", f: "2025-12-19", i: 206896.55 },
+                    { p: 8, r: "Modelado Financiero y Caso de Inversión", c: "Preparación de la \"Presentación Ejecutiva para el Comité de Inversión\", resumiendo los hallazgos y el caso de negocio.", f: "2025-12-22", i: 198275.86 }
+                ]
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            let currentEmpresa = null;
+            let projectsChart = null;
+            let monthlySpendChart = null;
+
+            const currencyFormatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+            const dateFormatter = new Intl.DateTimeFormat('es-ES', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+            
+            const projectionView = document.getElementById('projection-view');
+            const dashboardView = document.getElementById('dashboard-view');
+            const backToProjectionBtn = document.getElementById('back-to-projection-btn');
+            const projectionRows = document.querySelectorAll('.projection-row');
+            
+            function showProjection() {
+                dashboardView.classList.add('hidden');
+                projectionView.classList.remove('hidden');
+                currentEmpresa = null;
+            }
+
+            function showDashboard(empresaKey) {
+                currentEmpresa = empresaKey;
+                document.getElementById('dashboard-title').textContent = projectData[empresaKey].name;
+                projectionView.classList.add('hidden');
+                dashboardView.classList.remove('hidden');
+                renderDashboard();
+            }
+
+            projectionRows.forEach(row => {
+                row.addEventListener('click', () => {
+                    const empresaKey = row.dataset.empresa;
+                    if (projectData[empresaKey]) {
+                        showDashboard(empresaKey);
+                    }
+                });
+            });
+
+            backToProjectionBtn.addEventListener('click', showProjection);
+
+            // --- Lógica del Modal ---
+            function openModal() {
+                const data = projectData[currentEmpresa];
+                if (!data) return;
+
+                const projectItems = data.projects.map(name => `<li class="project-list-item" data-project-name="${name}">${name}</li>`).join('');
+                const showAllItem = `<li class="project-list-item font-semibold text-indigo-600" data-project-name="all">Mostrar Todos los Proyectos</li>`;
+                document.getElementById('projects-list').innerHTML = `<ul class="space-y-1">${showAllItem}${projectItems}</ul>`;
+                
+                const modal = document.getElementById('projects-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => modal.querySelector('.modal-content').classList.remove('scale-95', 'opacity-0'), 10);
+            }
+
+            function closeModal() {
+                const modal = document.getElementById('projects-modal');
+                modal.querySelector('.modal-content').classList.add('scale-95', 'opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 300);
+            }
+
+            document.getElementById('projects-card').addEventListener('click', openModal);
+            document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+            document.getElementById('projects-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'projects-modal') closeModal();
+            });
+            document.getElementById('projects-list').addEventListener('click', (e) => {
+                const item = e.target.closest('.project-list-item');
+                if (item) {
+                    renderDashboard(item.dataset.projectName);
+                    closeModal();
+                }
+            });
+            
+            // --- CÁLCULO Y RENDERIZADO DE PROYECCIÓN ---
+            function calculateAndRenderProjection() {
+                // 1. Define base values
+                const baseValues = {
+                    ingreso: 1036364443.05,
+                    costoVentas: 349910197.30,
+                    gastosOperacion: 255722412.93,
+                    gastosProyectos: 97336490.50
+                };
+
+                // 2. Get dynamic project totals
+                const renalTotal = projectData['RENAL'].concepts.reduce((sum, item) => sum + item.i, 0);
+                const almacenesTotal = projectData['ALMACENES'].concepts.reduce((sum, item) => sum + item.i, 0);
+                const consultoriasTotal = projectData['CONSULTORIAS'].concepts.reduce((sum, item) => sum + item.i, 0);
+
+                // 3. Perform calculations
+                const utilidadBruta = baseValues.ingreso - baseValues.costoVentas;
+                const utilidadOperacion = utilidadBruta - baseValues.gastosOperacion - baseValues.gastosProyectos - renalTotal - almacenesTotal - consultoriasTotal;
+                
+                // Helper function to format and find element
+                const updateCell = (id, value, isNegative = false) => {
+                    const cell = document.getElementById(id);
+                    if (cell) {
+                        let formattedValue = currencyFormatter.format(value).replace('$', '');
+                        cell.textContent = isNegative ? `(${formattedValue})` : formattedValue;
+                    }
+                };
+                
+                // 4. Update the DOM
+                updateCell('proj-ingreso', baseValues.ingreso);
+                updateCell('proj-costo-ventas', baseValues.costoVentas, true);
+                updateCell('proj-utilidad-bruta', utilidadBruta);
+                updateCell('proj-gastos-operacion', baseValues.gastosOperacion, true);
+                updateCell('proj-gastos-proyectos', baseValues.gastosProyectos, true);
+                updateCell('proj-renal', renalTotal, true);
+                updateCell('proj-almacenes', almacenesTotal, true);
+                updateCell('proj-consultorias', consultoriasTotal, true);
+                updateCell('proj-utilidad-operacion', utilidadOperacion);
+            }
+
+
+            // --- Función Principal para Renderizar el Dashboard ---
+            function renderDashboard(selectedProject = 'all') {
+                if (!currentEmpresa) return;
+
+                const data = projectData[currentEmpresa];
+                const concepts = data.concepts.map(c => ({...c, proyecto: data.projects[c.p]}));
+                
+                const filteredConcepts = selectedProject === 'all' ? concepts : concepts.filter(c => c.proyecto === selectedProject);
+
+                // Update KPIs
+                document.getElementById('total-amount').textContent = currencyFormatter.format(concepts.reduce((s, i) => s + i.i, 0));
+                document.getElementById('project-count').textContent = data.projects.length;
+                const filteredTotal = filteredConcepts.reduce((s, i) => s + i.i, 0);
+                document.getElementById('project-total-amount').textContent = currencyFormatter.format(filteredTotal);
+                document.getElementById('project-total-amount-label').textContent = selectedProject === 'all' ? 'Importe Total Empresa' : 'Importe del Proyecto';
+                document.getElementById('average-amount').textContent = currencyFormatter.format(filteredConcepts.length > 0 ? filteredTotal / filteredConcepts.length : 0);
+                document.querySelector('#current-project-indicator p').innerHTML = selectedProject === 'all' ? 'Mostrando todos los conceptos' : `Proyecto: <span class="font-bold text-indigo-600">${selectedProject}</span>`;
+
+                // Render Table
+                const tableBody = document.getElementById('concepts-table-body');
+                tableBody.innerHTML = filteredConcepts.map(item => `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-4">${item.proyecto}</td>
+                        <td class="p-4">${item.r}</td>
+                        <td class="p-4">${item.c}</td>
+                        <td class="p-4 text-right font-semibold">${currencyFormatter.format(item.i)}</td>
+                        <td class="p-4 text-center">${dateFormatter.format(new Date(item.f + 'T00:00:00Z'))}</td>
+                    </tr>
+                `).join('');
+
+                // Render Bar Chart
+                if (projectsChart) projectsChart.destroy();
+                let barChartLabels, barFullLabels, barChartData;
+                document.getElementById('chart-title').textContent = selectedProject === 'all' ? 'Inversión por Proyecto' : 'Desglose por Rubro';
+                if (selectedProject === 'all') {
+                    const projectTotals = data.projects.map(projName => ({ name: projName, total: concepts.filter(c => c.proyecto === projName).reduce((s, i) => s + i.i, 0) }));
+                    barChartLabels = projectTotals.map(p => p.name);
+                    barFullLabels = projectTotals.map(p => p.name);
+                    barChartData = projectTotals.map(p => p.total);
+                } else {
+                    const rubroTotals = filteredConcepts.reduce((acc, c) => ({...acc, [c.r]: (acc[c.r] || 0) + c.i }), {});
+                    barChartLabels = Object.keys(rubroTotals);
+                    barFullLabels = barChartLabels;
+                    barChartData = Object.values(rubroTotals);
+                }
+
+                const chartOptions = { 
+                    maintainAspectRatio: false, 
+                    responsive: true,
+                    scales: { 
+                        y: { beginAtZero: true, ticks: { callback: v => currencyFormatter.format(v).replace('.00', '') } }, 
+                        x: { 
+                            grid: { display: false },
+                            ticks: {
+                                autoSkip: false,
+                                callback: function(value, index) {
+                                    const label = this.getLabelForValue(value);
+                                    if (barChartLabels.length < 10) {
+                                        const maxLength = 25; 
+                                        if (label.length > maxLength) {
+                                            const words = label.split(' ');
+                                            const lines = [];
+                                            let currentLine = '';
+                                            for(const word of words) {
+                                                if ((currentLine + ' ' + word).trim().length > maxLength && currentLine.length > 0) {
+                                                    lines.push(currentLine);
+                                                    currentLine = '';
+                                                }
+                                                currentLine += (currentLine.length > 0 ? ' ' : '') + word;
+                                            }
+                                            lines.push(currentLine);
+                                            return lines;
+                                        }
+                                    }
+                                    return label;
+                                }
+                            }
+                        } 
+                    }, 
+                    plugins: { 
+                        legend: { display: false }, 
+                        tooltip: { callbacks: { title: ctx => barFullLabels[ctx[0].dataIndex], label: ctx => `Importe: ${currencyFormatter.format(ctx.parsed.y)}` } } 
+                    } 
+                };
+
+                if (barChartLabels.length >= 10) {
+                    chartOptions.scales.x.ticks.maxRotation = 90;
+                    chartOptions.scales.x.ticks.minRotation = 45;
+                    // Remove the multi-line callback when rotating
+                    delete chartOptions.scales.x.ticks.callback; 
+                }
+
+                const ctxBar = document.getElementById('projectsChart').getContext('2d');
+                projectsChart = new Chart(ctxBar, {
+                    type: 'bar',
+                    data: { labels: barChartLabels, datasets: [{ label: 'Importe', data: barChartData, backgroundColor: 'rgba(99, 102, 241, 0.7)', borderColor: 'rgba(99, 102, 241, 1)', borderWidth: 1 }] },
+                    options: chartOptions
+                });
+
+                // Render Line Chart
+                if (monthlySpendChart) monthlySpendChart.destroy();
+                const monthlyTotals = filteredConcepts.reduce((acc, c) => {
+                    const month = c.f.substring(0, 7);
+                    return {...acc, [month]: (acc[month] || 0) + c.i };
+                }, {});
+                const sortedMonths = Object.keys(monthlyTotals).sort();
+                const monthlyLabels = sortedMonths.map(m => new Date(m + '-02').toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }));
+                const monthlyData = sortedMonths.map(m => monthlyTotals[m]);
+                const ctxLine = document.getElementById('monthlyChart').getContext('2d');
+                const gradient = ctxLine.createLinearGradient(0, 0, 0, 300);
+                gradient.addColorStop(0, 'rgba(45, 212, 191, 0.5)');
+                gradient.addColorStop(1, 'rgba(45, 212, 191, 0)');
+                monthlySpendChart = new Chart(ctxLine, {
+                    type: 'line',
+                    data: { labels: monthlyLabels, datasets: [{ label: 'Gasto Mensual', data: monthlyData, borderColor: 'rgba(13, 148, 136, 1)', backgroundColor: gradient, borderWidth: 2, pointBackgroundColor: 'rgba(13, 148, 136, 1)', pointRadius: 4, tension: 0.3, fill: true }] },
+                    options: { maintainAspectRatio: false, responsive: true, scales: { y: { beginAtZero: true, ticks: { callback: v => currencyFormatter.format(v).replace('.00', '') } }, x: { grid: { display: false } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `Gasto: ${currencyFormatter.format(ctx.parsed.y)}` } } } }
+                });
+            }
+
+            // --- Inicialización ---
+            calculateAndRenderProjection();
+        });
+    </script>
+</body>
+</html>
+
